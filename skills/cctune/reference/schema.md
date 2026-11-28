@@ -91,6 +91,8 @@ and the brief that interprets it:
 | `done_claims`, `done_without_verify` | assistant text claiming tests pass or work complete; the subset with no test/lint command since the last user prompt | G |
 | `interrupt_before_tool` | tool called right before each `[Request interrupted by user` | B |
 | `orphaned_agents` | Agent calls with no tool_result before the file ends | E |
+| `turn_end_deferrals` | the last assistant text of each human turn, read for deferred work: `turns_ended`, `deferral_turns`, `share`, `by_kind` (`unverified`, `relayed`, `left_open`, `awaiting_background`, `handoff`, `announced_next`), `pushed_back` (the next prompt complains about it, for example `why didn't you`, `one by one`), `top_sessions` (file names to sample); an interrupted turn and a text opening with `{` or `[` are not read | G |
+| `agent_briefs` | Agent `input.prompt` checks: `total`, `done_check` (states a done-check or success criterion), `web_tool` (names WebSearch, WebFetch or firecrawl), `skill` (names a skill) | E |
 | `cache_miss_ratio_median`, `_p90` | per session, `cache_creation / (cache_creation + cache_read)` | I |
 | `human_turns_per_session_median`, `_p90`, `tool_calls_per_human_turn` | real user messages (no interrupts, no boilerplate) per session, and tool calls over those turns; Anthropic's internal baseline moved 6.2 to 4.1 turns and 9.8 to 21.2 calls | B |
 | `edit_without_question_short_prompt` | sessions whose first prompt is under 300 chars, whose first edit answers that prompt (still the first human turn) with no `AskUserQuestion` and no assistant text with `?` before it, and where a correction followed within 5 messages | L |
