@@ -120,3 +120,16 @@ def test_checks_read_as_sentences_per_phase():
         f"After writing, Claude checks that `a` in {SETTINGS} is 1, and undoes the change if not.",
         "Later, check that next session's /cost drops.",
         "Later, check that `test -f x` exits 0."]
+
+
+def test_upsert_whose_match_holds_the_old_text_diffs_old_against_new():
+    old_prompt = LONG + "Return ok for a merge."
+    new_prompt = LONG + "Return ok for a merge you were not asked to do."
+    op = {"kind": "json_upsert", "file": SETTINGS, "path": ["hooks", "Stop"],
+          "match": {"hooks": [{"type": "prompt", "prompt": old_prompt}]},
+          "value": {"hooks": [{"type": "prompt", "prompt": new_prompt}]}}
+    change = view_of([op])["changes"][0]
+    assert change["summary"] == f"Replaces the current `hooks.Stop` entry in {SETTINGS}, or adds it"
+    diff = change["blocks"][1]
+    assert diff["label"] == "Change to prompt" and diff["lang"] == "diff"
+    assert "-Return ok for a merge." in diff["code"] and "+Return ok for a merge you were not asked to do." in diff["code"]

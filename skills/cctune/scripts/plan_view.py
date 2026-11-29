@@ -55,8 +55,11 @@ def json_summary(op):
         return f"Removes `{path}` from {file}"
     if kind == "json_append":
         return f"Adds {len(op['values'])} entries to the list `{path}` in {file}"
-    match = " and ".join(f"{k} is {json.dumps(v)}" for k, v in (op.get("match") or {}).items())
-    return f"Replaces the `{path}` entry" + (f" whose {match}" if match else "") + f" in {file}, or adds it"
+    match = op.get("match") or {}
+    if any(len(json.dumps(v)) > LONG_STRING for v in match.values()):
+        return f"Replaces the current `{path}` entry in {file}, or adds it"
+    where = " and ".join(f"{k} is {json.dumps(v)}" for k, v in match.items())
+    return f"Replaces the `{path}` entry" + (f" whose {where}" if where else "") + f" in {file}, or adds it"
 
 
 def json_blocks(op):
@@ -64,10 +67,17 @@ def json_blocks(op):
         return []
     if op["kind"] == "json_append":
         return [block("New entries", "plaintext", "\n".join(str(v) for v in op["values"]))]
-    texts = []
+    texts, old_texts = [], []
     short = pull_long_strings(op["value"], texts, key="value")
+    pull_long_strings(op.get("match") or {}, old_texts, key="match")
+    old_by_key = dict(old_texts)
     blocks = [block("New value", "json", json.dumps(short, indent=2, ensure_ascii=False))]
-    return blocks + [block(f"Text {n}: {key}", "plaintext", wrapped(text)) for n, (key, text) in enumerate(texts, 1)]
+    for n, (key, text) in enumerate(texts, 1):
+        if key in old_by_key:
+            blocks.append(block(f"Change to {key}", "diff", sentence_diff(old_by_key[key], text)))
+        else:
+            blocks.append(block(f"Text {n}: {key}", "plaintext", wrapped(text)))
+    return blocks
 
 
 def pull_long_strings(value, texts, key):
