@@ -8,7 +8,7 @@ file. Numbers carry units and their source. No metaphors.
 2. **Since the last audit**: the `metrics_delta.py` table as printed (id, population, key,
    before, after, change, since); one sentence per row whose change is zero or in the wrong
    direction. Omit the section only when the script prints that nothing was recorded.
-3. **Findings by angle** (A–L): 3–8 bullets each, every bullet with count + path + method.
+3. **Findings by angle** (A–M): 3–8 bullets each, every bullet with count + path + method.
 4. **Five biggest levers**: a five-row table (id, title, impact with its number) taken from
    `plan.json`; the full ranked list is on the page and in `<plan>.md`, never pasted into the
    terminal. Phases: 0 security (rotate, relocate, scrub) · 1 global config ·

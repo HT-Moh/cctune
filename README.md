@@ -32,7 +32,7 @@ Python 3.10+, `jq`, `curl`, and `gh` for the quality angle.
 /cctune 30 "" prompting     # default projects, one focus; the focus is the third argument
 ```
 
-The run launches eleven read-only agents plus an adversarial review and costs roughly 650k to 1M
+The run launches twelve read-only agents, a few prompt-labelling agents and an adversarial review and costs roughly 650k to 1M
 tokens for a heavy user. You get a plan at `~/.claude/tune/plans/<date>-<id>.json`, a Markdown
 report and an HTML checklist page published as an Artifact. Plans are immutable proposals; what
 you applied, did or dismissed lives in `~/.claude/tune/ledger.jsonl`, keyed by the change itself,
@@ -65,9 +65,11 @@ subagent sessions are counted apart, because they answer different questions.
   pre-approve them, blocking hooks and what they cost per call.
 - **Quality.** Reverts, file churn, duplicate reads, "done" claims with no verification step,
   dangerous command forms, Write/Edit ratio, how often you type "continue" or "proceed".
-- **Prompts you keep typing.** The same prompt across 3+ sessions, near-duplicate clusters, and
-  3-step tool sequences you run by hand. Each becomes a proposed skill, a `$ARGUMENTS` skill or a
-  CLAUDE.md line, with redacted sample prompts as evidence.
+- **Prompts you keep typing.** Agents group your prompts by meaning, so a task you ask for in
+  different words across 3+ sessions is one intent; scripts count its sessions, push-backs and
+  interrupts. Each intent gets a rewritten prompt graded against Anthropic's prompting guide and
+  Claude Code's best practices, proposed as a `$ARGUMENTS` skill, a rule or a `/loop`. Identical
+  headless prompts and 3-step tool sequences you run by hand are found too.
 - **Coverage.** Every installed skill, MCP server and agent against what sessions invoked: the
   skills a prompt matched but never fired, the servers configured but never called.
 - **Config drift.** Dangling symlinks, missing imports in CLAUDE.md, statusLine scripts that no

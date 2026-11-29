@@ -9,6 +9,9 @@ ok=0; fail=""
 for p in $PAGES; do
   if curl -fsSL -m 30 "$BASE/$p.md" -o "$OUT/$p.md" 2>/dev/null && [ -s "$OUT/$p.md" ]; then ok=$((ok+1)); else fail="$fail $p"; fi
 done
-echo "fetched=$ok of $(echo $PAGES | wc -w) into $OUT${fail:+  failed:$fail}"
+# Anthropic's prompting guide lives on the platform docs; brief M grades prompts against it.
+PROMPTING="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md"
+if curl -fsSL -m 30 "$PROMPTING" -o "$OUT/prompting-best-practices.md" 2>/dev/null && [ -s "$OUT/prompting-best-practices.md" ]; then ok=$((ok+1)); else fail="$fail prompting-best-practices"; fi
+echo "fetched=$ok of $(( $(echo $PAGES | wc -w) + 1 )) into $OUT${fail:+  failed:$fail}"
 echo "sizes:"; wc -c "$OUT"/*.md 2>/dev/null | sort -nr | head -5 | awk '{printf "  %s %s\n",$1,$2}'
 echo "grep a setting with: grep -n -i '<name>' $OUT/*.md"
