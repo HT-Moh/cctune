@@ -90,8 +90,6 @@ def stream_session(path, name):
     stats = SessionStats(name)
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         for line_number, raw in enumerate(fh, 1):
-            if scan_lib.SIG["interrupts"] in raw:
-                stats.interrupts += 1
             try:
                 event = json.loads(raw)
             except ValueError:
@@ -99,6 +97,8 @@ def stream_session(path, name):
             if not isinstance(event, dict):
                 continue
             stats.commits += commits_in(event)
+            if event.get("type") == "user":
+                stats.interrupts += any(scan_lib.is_interrupt(t) for t in scan_lib.user_texts(event))
             for text in prompt_texts(event):
                 yield line_number, text, stats
 
