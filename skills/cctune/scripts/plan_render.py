@@ -23,6 +23,7 @@ from plan_lint import warnings  # noqa: E402
 from plan_migrate import migrate_v1  # noqa: E402
 from plan_risk import effective_risk  # noqa: E402
 from plan_schema import PHASES, RISKS, validate  # noqa: E402
+from plan_view import item_view  # noqa: E402
 from redact import redact  # noqa: E402
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "plan.html")
@@ -111,11 +112,16 @@ def op_line(op):
 def render_html(plan, rendered_at, plan_mtime):
     with open(TEMPLATE, encoding="utf-8") as fh:
         tpl = fh.read()
-    shown = dict(plan, items=[dict(it, risk_effective=effective_risk(it)) for it in plan["items"]])
+    shown = dict(plan, items=[_shown(it) for it in plan["items"]])
     safe_json = json.dumps(shown, ensure_ascii=False).replace("<", "\\u003c")
     return (tpl.replace("{{PLAN_JSON}}", safe_json)
             .replace("{{RENDERED_AT}}", html.escape(rendered_at, quote=True))
             .replace("{{PLAN_MTIME}}", html.escape(plan_mtime, quote=True)))
+
+
+def _shown(item):
+    risk = effective_risk(item)
+    return dict(item, risk_effective=risk, view=item_view(item, risk))
 
 
 def render_files(plan, plan_path, md_path, html_path):

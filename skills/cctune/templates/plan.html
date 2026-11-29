@@ -52,6 +52,11 @@ p { margin: 0; max-width: 68ch; }
 .op .steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 8px; font: 14px/1.5 var(--font); white-space: normal; }
 .op pre { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--bg); overflow-x: auto; }
 .op pre code { font: 12.5px/1.5 var(--mono); white-space: pre; background: transparent; padding: 0; }
+.op pre code.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.youdo { font-weight: 600; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--chip-bg); border-radius: 0 6px 6px 0; }
+.change-summary { font: 500 14px/1.5 var(--font); white-space: normal; }
+.block-label { font: 500 12px var(--font); color: var(--muted); margin-top: 8px; white-space: normal; }
+.phase-text { font-size: 13px; color: var(--muted); }
 .item.disabled .row { opacity: 0.6; }
 .hint { font-size: 13px; color: var(--muted); }
 footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
@@ -100,6 +105,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   var planEl = document.getElementById("plan");
   var plan = JSON.parse(planEl.textContent);
   var PHASES = { 0: "Security", 1: "Global config", 2: "Instruction files", 3: "Skills, rules, scripts", 4: "Pipelines", 5: "Habits", 6: "Later" };
+  var PHASE_TEXT = { 0: "Rotate leaked keys and limit what Claude may read. Most items are steps you run yourself.",
+    1: "Changes to ~/.claude/settings.json and plugin settings. They apply to every project.",
+    2: "Edits to CLAUDE.md and rule files: the text Claude reads at the start of every session.",
+    3: "New or removed skills. A skill is a slash command, such as /merge-prs, that holds the steps Claude follows each time.",
+    4: "Changes to headless and scheduled runs.",
+    5: "Changes to how you work. Claude cannot apply these; you do them.",
+    6: "Ideas that need more evidence before they become a change." };
+  var WHO = { safe: "Claude applies", review: "Claude applies after you review", manual: "You do it" };
   var CLOSED = { applied: 1, done: 1, "applied-purged": 1, dismissed: 1 };
   var STORE = "cctune-selection-" + (plan.generated || "");
   var selected = {};
@@ -114,42 +127,36 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     return (it.depends_on || []).filter(function (d) { var dep = byId[d]; return !dep || !(dep.status === "applied" || dep.status === "done"); })
       .map(function (d) { var dep = byId[d] || {}; return d + (dep.risk === "manual" ? " (manual, not done)" : " (" + (dep.status || "proposed") + ")"); });
   }
-  function opLine(op) {
-    if (op.kind === "manual") return "manual: " + (op.text || "");
-    if (op.kind === "symlink") return "symlink " + op.link + " -> " + op.target;
-    var p = op.path ? " " + op.path.join(".") : "";
-    var v = op.value !== undefined ? " = " + JSON.stringify(op.value) : (op.values ? " += " + JSON.stringify(op.values) : "");
-    return op.kind + " " + op.file + p + v;
-  }
   function codeBlock(step) {
-    var pre = el("pre"); var code = el("code", "language-" + (step.lang || "bash"), step.code); pre.appendChild(code);
+    var pre = el("pre"); var code = el("code", "language-" + (step.lang || "bash") + (step.label ? " wrap" : ""), step.code); pre.appendChild(code);
     if (window.hljs) { try { hljs.highlightElement(code); } catch (e) { /* unhighlighted code is still readable */ } }
     return pre;
   }
-  function opNode(op) {
-    var node = el("div", "op", opLine(op));
-    if (op.kind !== "manual" || !(op.steps || []).length) return node;
+  function changeNode(change) {
+    var node = el("div", "op"); node.appendChild(el("div", "change-summary", change.summary));
+    change.blocks.forEach(function (b) { node.appendChild(el("div", "block-label", b.label)); node.appendChild(codeBlock(b)); });
+    if (!(change.steps || []).length) return node;
     var ol = el("ol", "steps");
-    op.steps.forEach(function (step) { var li = el("li", null, step.text); if (step.code) li.appendChild(codeBlock(step)); ol.appendChild(li); });
+    change.steps.forEach(function (step) { var li = el("li", null, step.text); if (step.code) li.appendChild(codeBlock(step)); ol.appendChild(li); });
     node.appendChild(ol); return node;
   }
-  function checkLines(it) { return (it.checks || []).map(function (c) { return c.phase + ": " + c.kind + " " + (c.text || c.file || (c.argv || []).join(" ")); }).join("\n"); }
   function detail(it) {
-    var d = el("div", "detail"); var dl = el("dl");
+    var d = el("div", "detail"); d.appendChild(el("p", "youdo", "What you do: " + it.view.you_do)); var dl = el("dl");
     var rows = [["Why", it.why], ["Evidence", it.evidence], ["Impact", it.impact],
       ["Consumers", (it.consumers || []).join(", ")], ["Blocked by", blockers(it).join(", ")],
       ["Depends on", (it.depends_on || []).join(", ")], ["Reversible", it.reversible + "; takes effect " + it.takes_effect],
-      ["Checks", checkLines(it)]];
+      ["Checks", it.view.checks.join("\n")]];
     if (it.risk !== "manual") rows.push(["Rollback", "/cctune-apply --rollback " + it.id]);
     else rows.push(["When done", "/cctune-apply --done " + it.id]);
     rows.forEach(function (pair) { if (!pair[1]) return; dl.appendChild(el("dt", null, pair[0])); var dd = el("dd", null, pair[1]); dd.style.whiteSpace = "pre-wrap"; dl.appendChild(dd); });
     if (it.docs) { dl.appendChild(el("dt", null, "Docs")); var dd = el("dd"); var a = el("a", null, it.docs); a.href = it.docs; a.target = "_blank"; a.rel = "noopener"; dd.appendChild(a); dl.appendChild(dd); }
     d.appendChild(dl);
-    var ops = el("div", "ops"); (it.ops || []).forEach(function (op) { ops.appendChild(opNode(op)); }); d.appendChild(ops);
+    d.appendChild(el("div", "block-label", "What changes"));
+    var ops = el("div", "ops"); it.view.changes.forEach(function (c) { ops.appendChild(changeNode(c)); }); d.appendChild(ops);
     return d;
   }
   function chipsFor(it) {
-    var chips = el("span", "chips"); chips.appendChild(el("span", "chip " + riskOf(it), riskOf(it) + (riskOf(it) !== it.risk ? " (declared " + it.risk + ")" : "")));
+    var chips = el("span", "chips"); chips.appendChild(el("span", "chip " + riskOf(it), WHO[riskOf(it)] || riskOf(it)));
     if (it.status && it.status !== "proposed") chips.appendChild(el("span", "chip " + it.status, it.status.replace("_", " ")));
     var b = blockers(it); if (b.length && !closed(it)) chips.appendChild(el("span", "chip blocked", "needs " + b.join(", ")));
     return chips;
@@ -172,7 +179,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
       var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); h.appendChild(el("small", null, byPhase[ph].length + " items")); head.appendChild(h);
       var b = el("button", null, "Select phase (not manual)"); b.type = "button";
       b.onclick = function () { byPhase[ph].forEach(function (it) { if (!closed(it) && it.risk !== "manual") selected[it.id] = true; }); render(); }; head.appendChild(b);
-      sec.appendChild(head);
+      sec.appendChild(head); if (PHASE_TEXT[ph]) sec.appendChild(el("p", "phase-text", PHASE_TEXT[ph]));
       byPhase[ph].forEach(function (it) { renderItem(it, sec); });
       root.appendChild(sec);
     });
