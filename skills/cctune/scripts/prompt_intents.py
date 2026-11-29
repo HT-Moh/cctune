@@ -48,8 +48,7 @@ def load_labels(directory, corpus):
     """Every `labels-*.json` in `directory`, merged into one id-to-label map; raises LabelError on a bad entry."""
     mapping, problems = {}, collections.defaultdict(list)
     for path in sorted(glob.glob(os.path.join(directory, LABEL_GLOB))):
-        with open(path, encoding="utf-8") as fh:
-            labelled = json.load(fh)
+        labelled = _read_label_file(path)
         if not isinstance(labelled, dict):
             raise LabelError(f"not a JSON object: {os.path.basename(path)}")
         for pid, label in labelled.items():
@@ -57,6 +56,14 @@ def load_labels(directory, corpus):
     for kind, ids in problems.items():
         raise LabelError(f"{kind}: {', '.join(ids[:SHOWN_IDS])}" + (f" (+{len(ids) - SHOWN_IDS})" if len(ids) > SHOWN_IDS else ""))
     return Labels(mapping, sorted(set(corpus) - set(mapping)))
+
+
+def _read_label_file(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except ValueError as err:
+        raise LabelError(f"not valid JSON: {os.path.basename(path)}") from err
 
 
 def _check(pid, label, corpus, mapping, problems):

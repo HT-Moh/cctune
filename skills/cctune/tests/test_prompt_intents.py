@@ -116,3 +116,11 @@ def test_the_report_file_is_owner_only(tmp_path):
     out = tmp_path / "intents.json"
     assert _run(tmp_path, "--min-sessions", "1", "--out", str(out)).returncode == 0
     assert out.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_label_file_that_is_not_valid_json_is_refused(tmp_path):
+    _files(tmp_path, [])
+    (tmp_path / "labels-01.json").write_text('{"a": "x"')
+    corpus = prompt_intents.load_corpus(tmp_path / "corpus.jsonl")
+    with pytest.raises(prompt_intents.LabelError, match="not valid JSON: labels-01.json"):
+        prompt_intents.load_labels(tmp_path, corpus)
