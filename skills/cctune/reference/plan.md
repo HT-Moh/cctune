@@ -125,7 +125,8 @@ the `claude mcp add/remove` command) and system directories.
   across samples, carries no literal path, branch, host or number from any sample, and has a
   `post` check `file_contains {file, text: "$ARGUMENTS"}` when the prompts varied at all.
 - Prompt cluster to change: a cluster of near-identical prompts with no varying part becomes
-  a user-invoked skill (`disable-model-invocation: true`) whose body is the prompt; a cluster
+  a skill whose body is the prompt (`disable-model-invocation: true` only for side effects
+  such as deploy, merge or send; otherwise Claude may load it from its description); a cluster
   whose samples differ in a value (branch, PR number, path) becomes a skill that takes that
   value as `$ARGUMENTS`; a repeated one-line correction ("use rtk", "run the tests first")
   becomes a `file_append` to the project `CLAUDE.md`, not a skill.
