@@ -95,7 +95,7 @@ agent wrote in the same session. `subagent_token_share_median` and `sessions_sub
 give subagent fresh tokens over main-thread fresh tokens per session: a share over 1 with
 wall span near the summed duration is sequential delegation that bought no parallelism; flag Agent calls that edited one file with no concurrent sibling. `patterns.orphaned_agents` in the interactive population
 counts Agent calls whose result never arrived before the session ended: each is a turn the
-parent ended early (rule 7 of the skill). Do not use "parent edited after review" as a value
+parent ended early (rule 7 of the skill). `patterns.agent_briefs` gives the share of Agent briefs that state a done-check, name a web tool and name a skill; a done-check share under half is a finding, and the lever is a brief rule (goal, done-check, inputs, tools, skills, output format) plus agents in `~/.claude/agents/` with `tools` and `skills` set. Do not use "parent edited after review" as a value
 signal when the parent is an orchestrator.
 
 ## F. Config and instruction layer
@@ -171,7 +171,7 @@ what the loop waited for. `patterns.test_file_edits_in_fix_sessions` over `patte
 a fix that edits the test file and then passes is how an agent clears an impossible task;
 read every flagged session and say whether the test change was the fix or the cheat. For each, read 5 sessions and name the cause with one of: no runnable
 check named, spec underspecified, edit before read, scope grew. Never "no plan mode" or "no
-test first": neither is measured to help. State what the numbers cannot show.
+test first": neither is measured to help. Deferrals: `patterns.turn_end_deferrals` counts turns whose last text defers work, by kind. Read 10 flagged turns from `top_sessions` (grep the deferral phrase, never the whole file) and grade each deferral: blocked (a user decision, merge, secret, sudo, paid run, outward action, or a command the user forbade), doable (the agent had the tool and the permission: rerun the check, read the file, run a read-only command, wait for CI, invoke the named skill, open the source), named split (a separate item with an issue or command), or label (a rule-required label with nothing left undone). Report the doable share and `pushed_back`. A doable share over a quarter leads to a `Stop` and `SubagentStop` prompt hook whose prompt names the doable steps and lets a named blocker end the turn, and brief L checks the instruction layer for a rule that allows a label in place of the check. Never recommend a "keep going" or "don't be lazy" line. State what the numbers cannot show.
 
 ## H. Security exposure
 Literal tokens in `settings.json` `env`, `~/.claude.json` (`env`, `headers`), their

@@ -9,6 +9,7 @@ import hashlib
 import re
 
 import scan_commands
+import scan_deferrals
 import scan_quality
 import scan_sequences
 import scan_turns
@@ -87,6 +88,7 @@ class Patterns:
         self.orphaned_agents = 0
         self.cache_miss_ratio = []
         self.sequences = collections.defaultdict(set)
+        self.deferrals = scan_deferrals.Deferrals()
 
 
 class Session:
@@ -110,14 +112,17 @@ class Session:
         self.cache_creation = 0
         self.cache_read = 0
         self.recent_tools = scan_sequences.new_window()
+        self.deferrals = scan_deferrals.SessionDeferrals()
 
 
 def on_user_text(text, sess, pat):
     _note_correction(text, sess)
     if INTERRUPT in text:
         pat.interrupt_before[sess.last_tool or "(none)"] += 1
+        scan_deferrals.on_interrupt(sess.deferrals)
         return
     sess.verified = False
+    scan_deferrals.on_prompt(text, sess.deferrals, pat.deferrals, sess.name)
     scan_quality.on_prompt(text, sess.quality)
     scan_turns.on_prompt(text, sess.turns)
     if is_nudge(text):
@@ -136,6 +141,7 @@ def _note_correction(text, sess):
 
 def on_assistant_text(text, sess, pat):
     scan_turns.on_assistant_text(text, sess.turns)
+    scan_deferrals.on_assistant_text(text, sess.deferrals)
     if DONE_RE.search(text):
         pat.done_claims += 1
         if not sess.verified:
@@ -159,6 +165,7 @@ def on_tool_use(block, sess, pat):
     scan_sequences.record(scan_sequences.token_of(name, inp), sess.recent_tools, sess.name, pat.sequences)
     if name == "Agent":
         sess.agents.add(block.get("id"))
+        scan_deferrals.on_agent_brief(str(inp.get("prompt", "")), pat.deferrals)
     if name in EDIT_TOOLS:
         if sess.after_edit_msgs is None:
             sess.after_edit_msgs = 0
@@ -216,6 +223,7 @@ def finish_session(sess, pat):
     pat.orphaned_agents += len(sess.agents)
     scan_quality.finish_session(sess.quality, pat.quality)
     scan_turns.finish_session(sess.turns, sess.corrected, pat.turns)
+    scan_deferrals.finish_session(sess.deferrals, pat.deferrals, sess.name)
     total = sess.cache_creation + sess.cache_read
     if total:
         pat.cache_miss_ratio.append(round(sess.cache_creation / total, 3))
@@ -248,4 +256,5 @@ def summary(pat, n_sessions):
         "recurring_tool_sequences": scan_sequences.rows(pat.sequences),
         **scan_quality.summary(pat.quality),
         **scan_turns.summary(pat.turns),
+        **scan_deferrals.summary(pat.deferrals),
     }
