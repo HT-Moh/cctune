@@ -124,3 +124,14 @@ def test_a_label_file_that_is_not_valid_json_is_refused(tmp_path):
     corpus = prompt_intents.load_corpus(tmp_path / "corpus.jsonl")
     with pytest.raises(prompt_intents.LabelError, match="not valid JSON: labels-01.json"):
         prompt_intents.load_labels(tmp_path, corpus)
+
+
+def test_a_label_holding_over_a_tenth_of_the_prompts_is_named_as_broad():
+    counts = [(30, 40, "explain something"), (5, 5, "review a pr"), (40, 40, "reply")] + [(1, 1, f"t{n}") for n in range(25)]
+    assert prompt_intents.broad_labels(counts) == [(30, "explain something")]
+
+
+def test_cli_prints_broad_labels_for_relabelling(tmp_path):
+    _files(tmp_path, [{"a": "explain", "b": "explain", "c": "review a pr", "d": "reply"}])
+    run = _run(tmp_path, "--list-labels", str(tmp_path / "labels.txt"))
+    assert "broad: explain holds 2 of 3 task prompts" in run.stdout

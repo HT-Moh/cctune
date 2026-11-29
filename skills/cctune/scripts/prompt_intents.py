@@ -27,6 +27,7 @@ DEFAULT_MIN_SESSIONS = 3
 SAMPLES = 5
 SHOWN_IDS = 5
 BAD_LABELS_EXIT = 2
+BROAD_SHARE = 0.1  # a label over this share of the task prompts hides unrelated tasks; relabel it
 
 
 class LabelError(ValueError):
@@ -85,6 +86,17 @@ def label_counts(corpus, mapping):
         prompts[label] += 1
         occurrences[label] += corpus[pid]["occurrences"]
     return sorted(((prompts[k], occurrences[k], k) for k in prompts), key=lambda t: (-t[0], -t[1], t[2]))
+
+
+def task_total(counts):
+    return sum(prompts for prompts, _, label in counts if label != NON_TASK)
+
+
+def broad_labels(counts):
+    """`(prompts, label)` for every label other than `reply` that holds over BROAD_SHARE of the task prompts."""
+    tasks = task_total(counts)
+    return [(prompts, label) for prompts, _, label in counts
+            if label != NON_TASK and prompts > BROAD_SHARE * tasks]
 
 
 def intent_rows(corpus, mapping, merge, min_sessions):
@@ -146,6 +158,8 @@ def main():
         counts = label_counts(corpus, labels.mapping)
         write_label_list(a.list_labels, counts)
         print(f"labels={len(counts)} unlabelled={len(labels.unlabelled)} written to {a.list_labels}")
+        for prompts, label in broad_labels(counts):
+            print(f"broad: {label} holds {prompts} of {task_total(counts)} task prompts; send its batches back to split it")
         return
     merge = {}
     if a.merge:
