@@ -299,8 +299,13 @@ fill to 10 by `sessions`. For each:
 1. Read the samples. Grade each against the 10 rubric points; give per point how many
    samples fail it. A point that every sample fails is the main fix.
 2. Choose the form. A task whose samples vary in a value (PR, path, topic) becomes a skill
-   that takes the value as `$ARGUMENTS`, with `disable-model-invocation: true` and an
-   `argument-hint` (both in `skills.md`, "Frontmatter reference"). A status or continue
+   that takes the value as `$ARGUMENTS`, with an `argument-hint` (`skills.md`, "Frontmatter
+   reference"). Claude matches a skill's `description` against the prompt on its own, so a
+   skill Claude may invoke catches the next paraphrase without the user typing `/name`: write
+   the `description` from the intent's labels and samples ("Use when the user asks to ...,
+   says ..., or asks whether ..."). Set `disable-model-invocation: true` only when the skill
+   has side effects whose timing the user controls (deploy, merge, send, publish, delete),
+   as `skills.md`, "Control who invokes a skill", advises. A status or continue
    nudge ("what is next", "merged") becomes a rule or a `/loop` line, as brief F sets out. An
    installed skill that covers the task makes the finding "not invoked" (brief K), not a new
    skill. Check the inventory and the global rules first: a rule that already answers the
