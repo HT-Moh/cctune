@@ -27,7 +27,7 @@ DEFAULT_MIN_SESSIONS = 3
 SAMPLES = 5
 SHOWN_IDS = 5
 BAD_LABELS_EXIT = 2
-BROAD_SHARE = 0.1  # a label over this share of the task prompts hides unrelated tasks; relabel it
+BROAD_SHARE = 0.1  # a label over this share may hide unrelated tasks; a reader decides whether to split it
 
 
 class LabelError(ValueError):
@@ -159,7 +159,7 @@ def main():
         write_label_list(a.list_labels, counts)
         print(f"labels={len(counts)} unlabelled={len(labels.unlabelled)} written to {a.list_labels}")
         for prompts, label in broad_labels(counts):
-            print(f"broad: {label} holds {prompts} of {task_total(counts)} task prompts; send its batches back to split it")
+            print(f"broad: {label} holds {prompts} of {task_total(counts)} task prompts; split it if it covers unrelated tasks")
         return
     merge = {}
     if a.merge:

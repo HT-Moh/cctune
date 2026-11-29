@@ -17,8 +17,9 @@ not survive between Bash calls).
    section "Labelling brief" below, its batch path and `<W>/labels-NN.json` as output.
 3. **Label list.** `python3 ${CLAUDE_SKILL_DIR}/scripts/prompt_intents.py --corpus <W>/corpus.jsonl --labels <W> --list-labels <W>/labels.txt`.
    Exit 2 names the bad ids: send the labelling agent of that batch back with the message.
-   A `broad:` line names a label that holds over a tenth of the task prompts: send the
-   labelling agents that used it back to split it by subject area (rule 4), then rerun.
+   A `broad:` line names a label that holds over a tenth of the task prompts. Read 10 of its
+   prompts. When they ask for unrelated tasks, send the labelling agents that used it back
+   to split it by subject area (rule 4), then rerun. One real task that dominates stays.
 4. **Merge (reduce).** One agent, the main model, with the section "Merge brief" and
    `<W>/labels.txt`; it writes `<W>/merge.json`. It reads labels only, never prompts.
 5. **Count.** `python3 ${CLAUDE_SKILL_DIR}/scripts/prompt_intents.py --corpus <W>/corpus.jsonl --labels <W> --merge <W>/merge.json --out <W>/intents.json`
@@ -46,8 +47,8 @@ How to label:
    prompts that differ only in those values get one label.
 4. Name the subject area when the verb alone would cover unrelated tasks. A question gets
    the tool or field it is about: `explain a tmux concept`, `explain a ci failure`, `explain
-   a pricing option`, never `explain how something works`. A label that would hold more
-   than a tenth of the batch is too broad: split it by subject area.
+   a pricing option`, never `explain how something works`. A label that holds more than a
+   tenth of the batch and covers unrelated tasks is too broad: split it by subject area.
 5. Reuse a label you already gave in this batch whenever the task is the same. Prefer these
    verbs when they fit: review, fix, debug, build, refactor, test, verify, research, explain,
    compare, plan, write, rewrite, summarise, configure, deploy, clean up, continue, ask status.
