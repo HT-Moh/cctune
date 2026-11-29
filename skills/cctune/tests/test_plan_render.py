@@ -145,3 +145,18 @@ def test_main_overlays_ledger_state_and_reports_carried_items(tmp_path, monkeypa
 def test_main_has_no_latest_flags():
     import inspect
     assert "--latest" not in inspect.getsource(plan_render)
+
+
+def test_html_embeds_the_reader_view_per_item():
+    item = mkitem("P1-01", [{"kind": "json_set", "file": SETTINGS, "path": ["a"], "value": 1}])
+    html = plan_render.render_html(mkplan(item), rendered_at="r", plan_mtime="m")
+    plan = json.loads(html.split('type="application/json"', 1)[1].split(">", 1)[1].split("</script>", 1)[0])
+    view = plan["items"][0]["view"]
+    assert view["changes"][0]["summary"] == f"Sets `a` in {SETTINGS}"
+    assert view["you_do"].startswith("You run nothing in a shell")
+
+
+def test_template_shows_who_acts_changes_and_phase_meaning():
+    tpl = TEMPLATE.read_text(encoding="utf-8")
+    for needle in ("What you do", "it.view.changes", "PHASE_TEXT", "You do it", "Claude applies"):
+        assert needle in tpl, needle
