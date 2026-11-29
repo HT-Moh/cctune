@@ -13,6 +13,10 @@ Anything not found in a fetched page is `UNVERIFIED`.
 `headless`, `worktrees`, `model-config`, `statusline`, `scheduled-tasks`,
 `checkpointing`, `mcp`, `cli-reference`.
 
+Plus Anthropic's prompting guide, saved as `prompting-best-practices.md`:
+`https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md`.
+Brief M cites it for the rewrite rubric in `reference/prompts.md`.
+
 Also: `claude --help` on the machine (installed version decides which flags exist),
 the Help Center article "Claude Code power user tips", and the Anthropic engineering
 post "Effective harnesses for long-running agents" (state file pattern).
