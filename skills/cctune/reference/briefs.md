@@ -23,9 +23,9 @@ narrower audit. J runs on every draft.
 | speed | C, D, F, H |
 | quality | B, G, F, H |
 | security | D, H, F |
-| prompting | B, L, F, H |
-| automation | A, K, F, H |
-| empty | A–L, all eleven |
+| prompting | B, L, M, F, H |
+| automation | A, K, M, F, H |
+| empty | A–M, all twelve |
 
 ## A. Headless and pipeline runs
 Population `sdk-*` plus one-shot plugin sessions. Per run: fresh tokens median/p90,
@@ -117,7 +117,10 @@ instruction files and prompts (`IMPORTANT`, ALL CAPS, `ultrathink`, "think hard"
 thorough", "don't be lazy"): count them, read `effort` on assistant records, and propose
 `/effort` or the `effortLevel` setting instead; emphasis makes the model over-apply a rule.
 
-Skill candidates from repeated prompts. The scan gives `repeated_prompts` (exact) and
+Skill candidates from repeated prompts. Interactive prompts repeated in other words are brief
+M's: it reads `intents.json`, which groups prompts by meaning. Here, use the hash clusters for
+the headless and subagent populations, where a launcher sends the same text, and for interactive
+prompts only to cross-check M. The scan gives `repeated_prompts` (exact) and
 `patterns.near_duplicate_prompts` (numbers, paths and quoted spans replaced); each entry is
 `{hash, sessions, occurrences, files}` (`reference/schema.md`, "Prompt clusters"). For each
 cluster, run
@@ -243,7 +246,7 @@ read, and the real-miss count. Never quote the prompt text.
 
 ## L. Prompting and the global instruction layer
 Population `cli`, interactive sessions with 4+ real user messages. This angle reads how
-the user writes, not how the harness is set up (A–K). Four parts.
+the user writes, not how the harness is set up (A–K); brief M rewrites the prompts the user repeats. Four parts.
 
 1. Opening prompts. For 20 sessions drawn at random plus the 20 longest, read the first
    user message and grade it on four points: states the goal, names the done-criterion,
@@ -284,6 +287,35 @@ the user writes, not how the harness is set up (A–K). Four parts.
 Quote at most 15 words of any user prompt; never quote a sample marked
 `[redacted: secret-shaped]`. Items from this angle go to phase 2 (instruction layer) or
 phase 5 (workflow) with the session count behind each.
+
+## M. Prompt rewrites
+Input: `intents.json` from the prompt pipeline in `reference/prompts.md`, the docs dir from
+step 1 (`best-practices.md`, `prompting-best-practices.md`, `skills.md`), the skill inventory
+and the rewrite rubric in `reference/prompts.md`. Each row is one task the user asked for in
+3+ sessions, in whatever words, with its counts and up to 5 sample prompts.
+
+Take the 10 rows with the highest `occurrences × (push_back_rate + interrupt_rate)`, then
+fill to 10 by `sessions`. For each:
+1. Read the samples. Grade each against the 10 rubric points; give per point how many
+   samples fail it. A point that every sample fails is the main fix.
+2. Choose the form. A task whose samples vary in a value (PR, path, topic) becomes a skill
+   that takes the value as `$ARGUMENTS`, with `disable-model-invocation: true` and an
+   `argument-hint` (both in `skills.md`, "Frontmatter reference"). A status or continue
+   nudge ("what is next", "merged") becomes a rule or a `/loop` line, as brief F sets out. An
+   installed skill that covers the task makes the finding "not invoked" (brief K), not a new
+   skill. Check the inventory and the global rules first: a rule that already answers the
+   intent is the reason the user types it, not a gap.
+3. Write the rewrite: the full `SKILL.md` (frontmatter plus body), or the exact rule line.
+   It passes all 10 rubric points, keeps every requirement the samples share, and carries no
+   path, branch, host, number, project or person from any sample.
+4. Show before and after: at most 15 words of one sample, then the full rewrite, then the
+   rubric points it fixes.
+
+Claim only what the evidence holds: the rewrite closes the rubric points the samples failed,
+and a skill makes the task consistent. A measured gain needs paired headless runs of the old
+and the new prompt on the same tasks; propose that as a `manual` item with the exact
+`claude -p` lines and the run count, since every run is billed. Items go to phase 5 with
+`sessions`, `occurrences` and the two rates in `evidence`.
 
 ## J. Adversarial review (after the draft)
 Give the full draft and ask: which disabled item is used (counts)? which rule misses

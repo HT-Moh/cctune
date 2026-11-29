@@ -122,6 +122,19 @@ rows for `CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md` and their imports, with
 imperative; emphasis is `IMPORTANT`, a word of 5+ capitals, or a think-hard/keep-going phrase.
 Counts and paths only.
 
+## Prompt corpus and intents
+
+`scripts/prompt_corpus.py` writes `<W>/corpus.jsonl`, one row per distinct typed prompt in the
+interactive population: `{id, text, occurrences, sessions, projects, push_backs, interrupts}`.
+`id` is the exact-prompt hash, `text` is capped at 600 characters or `[redacted: secret-shaped]`,
+`push_backs` counts next prompts that match the push-back pattern of `scan_deferrals`, and
+`interrupts` counts interrupts right after the prompt. Injected records (`isMeta`), compaction
+summaries, `<bash-…>` echoes, slash-command records, boilerplate and bare nudges are dropped and
+counted on the `dropped=` line. `scripts/prompt_intents.py` turns the agents' `labels-NN.json`
+and `merge.json` into `intents.json`: `{intents: [{intent, labels, prompts, occurrences,
+sessions, projects, push_back_rate, interrupt_rate, sample_ids, samples}], unlabelled}`. Rates
+are per occurrence. Every file here quotes prompts and is written owner-only.
+
 ## Prompt clusters and sample prompts
 
 `repeated_prompts` (exact: lower-cased, whitespace-collapsed sha256[:12]) and

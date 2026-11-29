@@ -49,11 +49,12 @@ bash ${CLAUDE_SKILL_DIR}/scripts/inventory.sh $days
 bash ${CLAUDE_SKILL_DIR}/scripts/config_audit.sh
 ```
 
-Reference files. Read all six with the Read tool before step 1; paste `schema.md`
+Reference files. Read all seven with the Read tool before step 1; paste `schema.md`
 into every agent brief:
 - `${CLAUDE_SKILL_DIR}/reference/schema.md`: paths, event schema, signal strings, populations
 - `${CLAUDE_SKILL_DIR}/reference/docs.md`: pages to fetch and the feature checklist to grade
-- `${CLAUDE_SKILL_DIR}/reference/briefs.md`: the eleven agent briefs (A–L) and the adversarial pass
+- `${CLAUDE_SKILL_DIR}/reference/briefs.md`: the twelve agent briefs (A–M) and the adversarial pass
+- `${CLAUDE_SKILL_DIR}/reference/prompts.md`: the prompt pipeline (corpus, labelling and merge agents) and the rewrite rubric
 - `${CLAUDE_SKILL_DIR}/reference/traps.md`: mistakes earlier audits made; check each against the draft
 - `${CLAUDE_SKILL_DIR}/reference/plan.md`: the `plan.json` schema, op kinds, preconditions, checks, patterns
 - `${CLAUDE_SKILL_DIR}/reference/report.md`: the report structure
@@ -84,11 +85,15 @@ match aborts the skill.
    unverified done claims) and the coverage keys (skills matched by a prompt but never
    invoked, MCP servers configured but never called). Treat its numbers as the baseline
    every agent must stay consistent with.
-3. **Agents.** Launch the briefs in `reference/briefs.md` (A–L) with the Agent tool, all in
+   Then the prompt pipeline in `reference/prompts.md` (steps 1–5), when the focus runs brief M:
+   the corpus script, one labelling agent per batch in one message, the label list, the merge
+   agent, the count. It groups prompts by meaning, so a task asked in different words is one
+   intent; the hash clusters above only catch identical text. Its `intents.json` feeds brief M.
+3. **Agents.** Launch the briefs in `reference/briefs.md` (A–M) with the Agent tool, all in
    one message, each with the header, `reference/schema.md`, the scan summary, the window
    and the project list; K also gets the inventory totals and the coverage keys. Choose
    `model: sonnet` for the counting angles (A, C, D, E, H, I, K)
-   and the main model for B, F, G, L. If `$focus` is set, run only the briefs the Focus table in
+   and the main model for B, F, G, L, M. If `$focus` is set, run only the briefs the Focus table in
    `reference/briefs.md` lists for it. Wait for every report (rule 7).
 4. **Synthesis.** Turn the findings into plan items per `reference/plan.md`: id, phase,
    risk, why, evidence, docs URL, impact with a number, `depends_on`, `consumers` (who reads
