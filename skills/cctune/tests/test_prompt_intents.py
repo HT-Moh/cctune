@@ -44,6 +44,7 @@ def test_labels_merged_into_one_intent_are_counted_together(tmp_path):
     assert (row["push_back_rate"], row["interrupt_rate"]) == (0.25, 0.25)
     assert row["labels"] == ["ask for the next step", "ask what is next"]
     assert row["sample_ids"] == ["a", "b"]
+    assert row["samples"] == ["text a", "text b"]
 
 
 def test_the_reply_label_and_small_intents_are_left_out(tmp_path):
@@ -108,3 +109,10 @@ def test_a_label_file_that_is_not_an_object_is_refused(tmp_path):
     corpus = prompt_intents.load_corpus(tmp_path / "corpus.jsonl")
     with pytest.raises(prompt_intents.LabelError, match="not a JSON object: labels-01.json"):
         prompt_intents.load_labels(tmp_path, corpus)
+
+
+def test_the_report_file_is_owner_only(tmp_path):
+    _files(tmp_path, [{"a": "next step"}])
+    out = tmp_path / "intents.json"
+    assert _run(tmp_path, "--min-sessions", "1", "--out", str(out)).returncode == 0
+    assert out.stat().st_mode & 0o777 == 0o600

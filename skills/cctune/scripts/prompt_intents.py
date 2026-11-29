@@ -6,7 +6,7 @@ Agents read `batch-NN.txt` from `prompt_corpus.py` and write `labels-NN.json`
 distinct labels with their counts for the merge agent, which returns `merge.json`
 (`{"<label>": "<intent>"}`; a label it leaves out stays its own intent). The report then
 gives, per intent, the prompts, occurrences, sessions and projects behind it, the push-back
-and interrupt rates, and the ids of its most-typed prompts. Agents decide what means the
+and interrupt rates, and the ids and text of its most-typed prompts (owner-only files). Agents decide what means the
 same; every number here comes from the corpus. Exit 2 when a label file is malformed.
 Usage: prompt_intents.py --corpus corpus.jsonl --labels DIR [--list-labels FILE]
                          [--merge merge.json] [--min-sessions 3] [--out intents.json]
@@ -17,6 +17,9 @@ import glob
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from prompt_corpus import write_private  # noqa: E402  (owner-only: these files quote prompts)
 
 NON_TASK = "reply"  # the label agents give answers, thanks and other prompts that ask for no task
 LABEL_GLOB = "labels-*.json"
@@ -98,12 +101,12 @@ def _row(intent, pairs, corpus):
             "projects": len({p for e in entries for p in e["projects"]}),
             "push_back_rate": round(sum(e["push_backs"] for e in entries) / occurrences, 2),
             "interrupt_rate": round(sum(e["interrupts"] for e in entries) / occurrences, 2),
-            "sample_ids": [e["id"] for e in ranked[:SAMPLES]]}
+            "sample_ids": [e["id"] for e in ranked[:SAMPLES]], "samples": [e["text"] for e in ranked[:SAMPLES]]}
 
 
 def write_label_list(path, counts):
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write("".join(f"{p}\t{o}\t{label}\n" for p, o, label in counts))
+    write_private(path, "".join(f"{p}\t{o}\t{label}\n" for p, o, label in counts))
+
 
 
 def print_report(rows):
@@ -143,8 +146,7 @@ def main():
             merge = json.load(fh)
     rows = intent_rows(corpus, labels.mapping, merge, a.min_sessions)
     if a.out:
-        with open(a.out, "w", encoding="utf-8") as fh:
-            json.dump({"intents": rows, "unlabelled": len(labels.unlabelled)}, fh, indent=1)
+        write_private(a.out, json.dumps({"intents": rows, "unlabelled": len(labels.unlabelled)}, indent=1))
     print(f"intents={len(rows)} (min sessions {a.min_sessions}) unlabelled={len(labels.unlabelled)}")
     print_report(rows)
 
