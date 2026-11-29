@@ -41,7 +41,11 @@
 - Plugin names: agent and skill names are namespaced `plugin:thing` (e.g.
   `oh-my-claudecode:code-reviewer`), so plugin usage = count by prefix.
 
-## Signal strings (grep them raw, before JSON parsing)
+## Signal strings
+
+The scanner counts these only on events inside the window. An interrupt is a user text block that
+starts with the marker, and an edit before read is an `is_error` tool result that contains it:
+grep output, code and assistant text quote both strings. The others are matched on the raw line.
 
 | Signal | String |
 |---|---|

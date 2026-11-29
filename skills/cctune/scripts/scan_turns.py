@@ -67,6 +67,9 @@ def on_tool_use(name, st, t):
 
 
 def finish_session(st, corrected, t):
+    """A session with no human turn in the window adds nothing: it would count a 0 turn and stray tool calls."""
+    if not st.human_turns:
+        return
     t.human_turns.append(st.human_turns)
     t.human_turns_total += st.human_turns
     t.tool_calls_total += st.tool_calls

@@ -117,7 +117,7 @@ class Session:
 
 def on_user_text(text, sess, pat):
     _note_correction(text, sess)
-    if INTERRUPT in text:
+    if text.lstrip().startswith(INTERRUPT):
         pat.interrupt_before[sess.last_tool or "(none)"] += 1
         scan_deferrals.on_interrupt(sess.deferrals)
         return

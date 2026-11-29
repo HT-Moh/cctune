@@ -32,7 +32,6 @@ REDACTED = "[redacted: secret-shaped]"
 DEFAULT_BATCH_CHARS = 60000
 ECHO_PREFIXES = ("<bash-", "<local-command-stdout", "<user-prompt-submit-hook")
 SLASH_PREFIXES = ("<command-message>", "<command-name>")  # already a skill or command: nothing to rewrite
-INTERRUPT = scan_lib.SIG["interrupts"]
 BATCH_GLOB = "batch-*.txt"
 
 
@@ -121,7 +120,7 @@ def user_events(path, cutoff):
                 continue
             when = scan_lib.ts(event.get("timestamp", "")) if event.get("timestamp") else None
             if when is None or when >= cutoff:
-                yield event, INTERRUPT in raw
+                yield event, any(scan_lib.is_interrupt(t) for t in scan_lib.user_texts(event))
 
 
 def collect_session(path, corpus, cutoff):

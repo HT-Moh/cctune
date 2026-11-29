@@ -29,12 +29,14 @@ SIG = {
     "edit_before_read": "File has not been read yet",
     "invalid_request_body": "Invalid request body",
 }
+# Counted from parsed events, not raw lines: transcripts quote these strings in grep output and code.
+PARSED_SIGNALS = ("interrupts", "edit_before_read")
 REASON_RE = re.compile(r"classifier\. Reason: \[([^\]\\]{1,60})\]")
 HOOK_RE = re.compile(r'"command":\s*"([^"]{0,160})"')
 SECRET_HINT_RE = re.compile(r"sk_live_|rk_live_|Authorization: Bearer |BEGIN (RSA|OPENSSH) PRIVATE KEY")
 WAIT_RE = re.compile(r"\b(sleep \d|until \[|until \$\(|watch )")
 LONG_BASH_S = 120
-BOILERPLATE_PREFIXES = ("<system", "[system", "<task-notification", "[request interrupted", "another claude session sent",
+BOILERPLATE_PREFIXES = ("<system", "<bash-", "[system", "<task-notification", "[request interrupted", "another claude session sent",
                         "this session is being continued", "base directory for this skill", "<command-name>",
                         "<local-command", "caveat: the messages below")
 
@@ -54,6 +56,17 @@ def prompt_key(text):
 
 def is_boilerplate(text):
     return text.lstrip().lower().startswith(BOILERPLATE_PREFIXES)
+
+
+def is_interrupt(text):
+    return text.lstrip().startswith(SIG["interrupts"])
+
+
+def user_texts(event):
+    """The text blocks of a user event; tool results are left out."""
+    content = (event.get("message") or {}).get("content")
+    blocks = [content] if isinstance(content, str) else (content if isinstance(content, list) else [])
+    return [t for t in map(_text_of, blocks) if t is not None]
 
 
 def session_name(path):
@@ -131,7 +144,7 @@ class Pop:
 def classify_line(raw, pop):
     """Count signal strings on the raw line before it is parsed."""
     for key, needle in SIG.items():
-        if needle not in raw:
+        if key in PARSED_SIGNALS or needle not in raw:
             continue
         pop.sig[key] += 1
         if key == "classifier_denials" and (m := REASON_RE.search(raw)):
@@ -166,16 +179,18 @@ def record_user(ev, pop, sess, when):
             _record_tool_result(b, pop, sess, when)
         elif text is not None and text.strip():
             pop.user_msgs += 1
+            pop.sig["interrupts"] += is_interrupt(text)
             if not is_boilerplate(text):
                 pop.prompts[prompt_key(text)].add(sess.name)
                 pop.coverage.on_prompt(text)
-            if not is_boilerplate(text) or text.lstrip().lower().startswith("[request interrupted"):
+            if not is_boilerplate(text) or is_interrupt(text):
                 scan_patterns.on_user_text(text, sess, pop.patterns)
 
 
 def _record_tool_result(block, pop, sess, when):
     if block.get("is_error"):
         pop.errors += 1
+        pop.sig["edit_before_read"] += SIG["edit_before_read"] in str(block.get("content"))
     tid = block.get("tool_use_id")
     if tid not in sess.pending:
         return
@@ -244,13 +259,13 @@ def scan_file(path, pop_for, max_bytes, cutoff=0.0):
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         for lineno, raw in enumerate(fh, 1):
             pop.coverage.line = lineno
-            classify_line(raw, pop)
             ev = _parse(raw, pop)
             if ev is None:
                 continue
             when = ts(ev.get("timestamp", "")) if ev.get("timestamp") else None
             if when is not None and when < cutoff:
                 continue
+            classify_line(raw, pop)
             _dispatch(ev, pop, sess, when)
     scan_patterns.finish_session(sess, pop.patterns)
     pop.coverage.end_session()
