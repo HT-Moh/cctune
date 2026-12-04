@@ -26,7 +26,8 @@ from plan_schema import PHASES, RISKS, validate  # noqa: E402
 from plan_view import item_view  # noqa: E402
 from redact import redact  # noqa: E402
 
-TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "plan.html")
+TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates")
+TEMPLATE = os.path.join(TEMPLATE_DIR, "plan.html")
 TIME_FMT = "%Y-%m-%d %H:%M"
 CARRIED = ("applied", "done", "dismissed", "applied-purged")
 
@@ -109,9 +110,17 @@ def op_line(op):
     return f"{k} {op['file']} {path}{extra}".rstrip()
 
 
+def template_source():
+    """The page template with its stylesheet and script inlined: an Artifact is one file."""
+    parts = {}
+    for name in ("plan.html", "plan.css", "plan.js"):
+        with open(os.path.join(TEMPLATE_DIR, name), encoding="utf-8") as fh:
+            parts[name] = fh.read()
+    return parts["plan.html"].replace("{{PLAN_CSS}}", parts["plan.css"]).replace("{{PLAN_JS}}", parts["plan.js"])
+
+
 def render_html(plan, rendered_at, plan_mtime):
-    with open(TEMPLATE, encoding="utf-8") as fh:
-        tpl = fh.read()
+    tpl = template_source()
     shown = dict(plan, items=[_shown(it) for it in plan["items"]])
     safe_json = json.dumps(shown, ensure_ascii=False).replace("<", "\\u003c")
     return (tpl.replace("{{PLAN_JSON}}", safe_json)
