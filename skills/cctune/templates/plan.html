@@ -23,14 +23,13 @@
 </main>
 <footer>
   <div class="bar">
-    <div class="cmdrow"><div class="cmd" id="cmdDry">/cctune-apply --dry-run</div><button class="primary" type="button" data-copy="cmdDry">Copy preview</button></div>
-    <div class="cmdrow"><div class="cmd" id="cmdApply">/cctune-apply</div><button class="ghost" type="button" data-copy="cmdApply">Copy apply</button></div>
-    <div class="cmdrow" id="rowDone" hidden><div class="cmd" id="cmdDone">/cctune-apply --done</div><button class="ghost" type="button" data-copy="cmdDone">Copy done</button></div>
+    <div class="cmdrow"><div class="cmd" id="cmdDecide">/cctune-apply --decide</div><button class="primary" type="button" data-copy="cmdDecide">Copy decisions</button></div>
     <div class="actions">
-      <button class="ghost" id="selSafe" type="button">Select all safe</button>
+      <button class="ghost" id="selSafe" type="button">Apply all safe</button>
       <button class="ghost" id="clear" type="button">Clear</button>
       <span class="count" id="count"></span>
     </div>
+    <p class="hint">Paste the command into Claude Code. Claude previews every change and asks before it writes anything. <span id="syncNote"></span></p>
     <div class="warnline" id="warn"></div>
   </div>
 </footer>

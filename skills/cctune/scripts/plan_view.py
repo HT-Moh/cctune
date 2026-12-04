@@ -18,10 +18,11 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 LANG_BY_EXT = {".md": "markdown", ".json": "json", ".sh": "bash", ".py": "python", ".toml": "ini",
                ".yml": "yaml", ".yaml": "yaml"}
 YOU_DO = {
-    "manual": "You do this yourself: follow the steps below, then record it with /cctune-apply --done {id}.",
-    "review": "You run nothing in a shell. Tick it, paste the preview command from the bottom bar into Claude Code, "
-              "read the diff it prints, then paste the apply command. Claude writes the change.",
-    "safe": "You run nothing in a shell. Tick it and paste the commands from the bottom bar into Claude Code. "
+    "manual": "You do this yourself: follow the steps below, then choose Done and paste the page's command "
+              "(or run /cctune-apply --done {id}).",
+    "review": "You run nothing in a shell. Choose Apply and paste the page's command into Claude Code. Claude shows "
+              "the preview of the diff and asks you before it writes the change.",
+    "safe": "You run nothing in a shell. Choose Apply and paste the page's command into Claude Code. "
             "Claude writes the change.",
 }
 CHECK_PHASE = {

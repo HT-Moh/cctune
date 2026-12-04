@@ -133,3 +133,10 @@ def test_upsert_whose_match_holds_the_old_text_diffs_old_against_new():
     diff = change["blocks"][1]
     assert diff["label"] == "Change to prompt" and diff["lang"] == "diff"
     assert "-Return ok for a merge." in diff["code"] and "+Return ok for a merge you were not asked to do." in diff["code"]
+
+
+def test_you_do_text_points_to_the_page_buttons_not_ticking():
+    for risk in ("safe", "review", "manual"):
+        text = view_of([], risk=risk)["you_do"]
+        assert "Tick" not in text and "bottom bar" not in text
+    assert "Apply" in view_of([], risk="review")["you_do"] and "Done" in view_of([], risk="manual")["you_do"]
