@@ -1,121 +1,93 @@
 # cctune
 
-Tune your Claude Code setup from your own transcripts.
+[![tests](https://github.com/HT-Moh/cctune/actions/workflows/tests.yml/badge.svg)](https://github.com/HT-Moh/cctune/actions/workflows/tests.yml)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-`/cctune` reads the last 30 days of your Claude Code sessions, your settings, hooks, plugins,
-skills and CLAUDE.md files, checks each finding against the official docs, and writes a ranked
-plan. `/cctune-apply` applies the items you pick, one at a time, with a diff preview, a digest
-that stops blind overwrites, a backup per item and a one-command rollback. Neither skill prints
-a secret value. The audit changes nothing.
+**Tune your Claude Code setup from your own transcripts.**
 
-Built and tested on one heavy setup: over 1,000 sessions, 8.7 GB of transcripts, 339 installed skills,
-21 plugins. The first run found three API tokens stored as literals in `settings.json`, 42 stale
-project entries in `~/.claude.json`, 103 skills never invoked in 30 days, and a compaction
-window set near 1M tokens. The plan it wrote had 58 items.
+`/cctune` reads your last 30 days of sessions and your config, checks every finding against the
+official docs, and writes a ranked plan. `/cctune-apply` applies the items you tick, with a diff
+first and a rollback after. The audit itself changes nothing, and neither skill prints a secret.
 
-## Install
+![The plan page: items grouped by phase, one item open with its evidence and diff, the apply commands at the bottom](docs/plan-page.png)
 
-```
-/plugin marketplace add HT-Moh/cctune
-/plugin install cctune@cctune
-```
+<sub>The plan page, rendered from the made-up [`docs/sample-plan.json`](docs/sample-plan.json).</sub>
 
-Or clone and symlink both skills (see `skills/cctune/README.md`). Restart Claude Code. Needs
-Python 3.10+, `jq`, `curl`, and `gh` for the quality angle.
+## Quick start
 
-## Use
+1. Install the plugin in Claude Code:
+   ```text
+   /plugin marketplace add HT-Moh/cctune
+   /plugin install cctune@cctune
+   ```
+2. Run the audit: `/cctune`. You get a plan and a link to its checklist page.
+3. Tick items on the page, paste the preview command, read the diff, then paste the apply command.
 
-```
-/cctune                      # 30 days, your five busiest projects
-/cctune 14                   # 14 days
-/cctune 30 project_a,project_b cost  # two projects, one focus (cost, speed, quality, security, prompting, automation)
-/cctune 30 "" prompting     # default projects, one focus; the focus is the third argument
-```
+Needs Python 3.10+, `jq` and `curl`; `gh` for the quality checks. To install without the plugin,
+clone the repo and symlink both skills (see [`skills/cctune/README.md`](skills/cctune/README.md)).
 
-The run launches twelve read-only agents, a few prompt-labelling agents and an adversarial review and costs roughly 650k to 1M
-tokens for a heavy user. You get a plan at `~/.claude/tune/plans/<date>-<id>.json`, a Markdown
-report and an HTML checklist page published as an Artifact. Plans are immutable proposals; what
-you applied, did or dismissed lives in `~/.claude/tune/ledger.jsonl`, keyed by the change itself,
-so the next audit shows it as settled and the page keeps one URL. Then:
+## Commands
 
-```
-/cctune-apply                     # the plan as a table
-/cctune-apply --dry-run safe      # diff of every low-risk item
-/cctune-apply P1-01 P1-03         # apply two items (preview first, then with the digest it prints)
-/cctune-apply --explain P0-02     # why, evidence, who reads the value, step-by-step commands
-/cctune-apply --done P0-02        # record a manual item as done
-/cctune-apply --rollback P1-03    # restore from that item's backup
-/cctune-apply --dismiss P2-04 --reason "cron prunes these"   # never propose it again
-/cctune-apply --history           # everything earlier plans settled
-```
+| Command | What it does |
+| :- | :- |
+| `/cctune` | Audit the last 30 days of your five busiest projects |
+| `/cctune 14` | Audit the last 14 days |
+| `/cctune 30 project_a,project_b cost` | Two projects, one focus: `cost`, `speed`, `quality`, `security`, `prompting` or `automation` |
+| `/cctune-apply` | Show the plan as a table, with what to do next |
+| `/cctune-apply --dry-run safe` | Show the diff of every low-risk item; writes nothing |
+| `/cctune-apply P1-01 P1-03` | Preview two items, then apply them with the digest the preview printed |
+| `/cctune-apply --explain P0-02` | Why an item exists, its evidence, and who reads the value it changes |
+| `/cctune-apply --done P0-02` | Record a step you did by hand |
+| `/cctune-apply --rollback P1-03` | Restore the backup taken before P1-03 |
+| `/cctune-apply --dismiss P2-04 --reason "…"` | Never propose this change again |
+| `/cctune-apply --history` | Everything earlier plans applied, did or dismissed |
 
 ## What it finds
 
-Every finding carries a count, a path and the method that produced it. Headless, interactive and
-subagent sessions are counted apart, because they answer different questions.
+Every finding carries a count, the file it came from, and how it was counted. Interactive,
+headless and subagent sessions are counted apart.
 
-- **Secrets and exposure.** Tokens stored as literals in `settings.json` env, `~/.claude.json`
-  MCP config or `~/.zshrc`; credential files read by sessions; committed `.env` files; loose file
-  modes on keys. The plan orders the fix so nothing breaks: move values to a 600 file first,
-  rotate second, delete the literals third.
-- **Cost.** First-request token size per session (median and p90), compaction frequency and
-  size, instruction-file token load, skills whose descriptions sit in every turn but never fire,
-  plugins with zero use, subagents that run on a larger model than their job needs.
-- **Speed.** Bash commands over 120 s, wait loops, permission denials and the rules that would
-  pre-approve them, blocking hooks and what they cost per call.
-- **Quality.** Reverts, file churn, duplicate reads, "done" claims with no verification step,
-  dangerous command forms, Write/Edit ratio, how often you type "continue" or "proceed".
-- **Prompts you keep typing.** Agents group your prompts by meaning, so a task you ask for in
-  different words across 3+ sessions is one intent; scripts count its sessions, push-backs and
-  interrupts. Each intent gets a rewritten prompt graded against Anthropic's prompting guide and
-  Claude Code's best practices, proposed as a `$ARGUMENTS` skill, a rule or a `/loop`. Identical
-  headless prompts and 3-step tool sequences you run by hand are found too.
-- **Coverage.** Every installed skill, MCP server and agent against what sessions invoked: the
-  skills a prompt matched but never fired, the servers configured but never called.
-- **Config drift.** Dangling symlinks, missing imports in CLAUDE.md, statusLine scripts that no
-  longer exist, project entries whose paths are gone.
+| Area | Examples |
+| :- | :- |
+| **Secrets** | Tokens stored as plain text in `settings.json`, `~/.claude.json` or shell files; key files other users can read |
+| **Cost** | Tokens per session, compaction, skills loaded in every session that never run, unused plugins, subagents on a larger model than they need |
+| **Speed** | Slow commands, wait loops, permission prompts a rule could answer, blocking hooks |
+| **Quality** | Reverts, repeated edits to one file, "done" with no check run, risky command forms |
+| **Prompts you repeat** | The same request in different words across sessions, rewritten once as a skill or a rule |
+| **Coverage** | Skills a prompt matched that never ran; MCP servers configured but never called |
+| **Drift** | Broken skill links, status-line scripts that no longer exist, config entries for deleted folders |
 
 ## How it works
 
-```
-~/.claude/projects/**/*.jsonl ─┐
-~/.claude/settings.json        ├─ scripts/scan.py, inventory.sh ─► scan.json
-~/.claude.json, plugins, skills┘                                       │
-                                                                       ▼
-official docs (fetched) ──► 10 analysis agents + adversarial pass ──► plan.json
-                                                                       │
-                                        /cctune-apply ◄── plan.md, plan.html (Artifact)
+```mermaid
+flowchart LR
+  T["Transcripts<br/>~/.claude/projects"] --> S["scan.py<br/>streams line by line"]
+  C["settings, plugins,<br/>skills, CLAUDE.md"] --> S
+  S --> A["Read-only agents<br/>one area each"]
+  D["Official docs<br/>fetched each run"] --> A
+  A --> R["Adversarial review"]
+  R --> P["plan.json"]
+  P --> H["Checklist page<br/>and Markdown report"]
+  P --> X["/cctune-apply<br/>preview, apply, rollback"]
 ```
 
-- `skills/cctune/scripts/` streams transcripts line by line (files reach 700 MB), never loads one
-  whole. `reference/schema.md` documents every signal; `reference/briefs.md` holds the agent
-  briefs; `reference/traps.md` lists the mistakes earlier audits made so the next run checks
-  against them.
-- `plan.json` is the single source of truth (`reference/plan.md`). Every item has a phase, a risk
-  (`safe`, `review`, `manual`), evidence, a docs URL or an `UNVERIFIED` mark, `depends_on`,
-  `consumers`, checks, and ops a script can execute: `json_set`, `json_delete`, `json_append`,
-  `json_upsert`, `file_create`, `file_append`, `file_replace`, `symlink`, `file_remove`, or
-  `manual` with numbered steps and exact commands.
-- `skills/cctune-apply/scripts/apply.py` is the only thing that writes. It refuses an item whose
-  dependencies are not done, refuses paths outside the allowed roots, binds every apply to the
-  digest of the preview you read, keeps a backup per item, and redacts anything that looks like
-  a secret in its output.
+- **Scan.** Scripts read transcripts line by line, so a 700 MB session file is fine. Every signal
+  is documented in [`reference/schema.md`](skills/cctune/reference/schema.md).
+- **Agents.** Each agent checks one area and must cite counts and docs. A final review tries to
+  disprove the draft plan. The briefs are in [`reference/briefs.md`](skills/cctune/reference/briefs.md).
+- **Plan.** `plan.json` is the single source of truth: each item has a risk (`safe`, `review`,
+  `manual`), evidence, a docs link, checks, and operations a script can run
+  ([`reference/plan.md`](skills/cctune/reference/plan.md)).
+- **Apply.** `apply.py` is the only part that writes. It refuses items whose dependencies are
+  open, refuses paths outside the allowed folders, binds each apply to the diff you previewed,
+  backs up each item, and records the result in `~/.claude/tune/ledger.jsonl`. The next audit
+  reads that ledger, so it does not propose a settled change twice.
 
 ## Contributing
 
-Issues and pull requests are welcome. The bar:
-
-- `python3 -m pytest -q` green (462 tests) and `ruff check skills tests` clean. CI runs both on
-  Python 3.10 and 3.12.
-- Files under 300 lines, functions under 30, one concern per commit.
-- A bug fix comes with the test that failed before it.
-- Nothing in the repo prints or stores a secret value. Key names and paths only.
-
-Good first contributions: a new structural pattern in `scan_patterns.py`, `scan_quality.py` or
-`scan_turns.py` with its test, a new op
-kind in `cctune-apply/scripts/ops_*.py`, a trap you hit added to `reference/traps.md`, or a run
-on your own setup with the findings that were wrong.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)
