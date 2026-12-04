@@ -23,3 +23,8 @@ def test_long_headline_is_rejected():
 
 def test_unknown_confidence_is_rejected():
     assert errs(confidence="sure") == ["item P1-01: confidence must be one of ('checked', 'estimate')"]
+
+
+def test_source_string_is_valid_and_other_types_are_rejected():
+    assert errs(source="scan.json interactive.patterns.nudge_prompts") == []
+    assert errs(source=["x"]) == ["item P1-01: source must be a string"]

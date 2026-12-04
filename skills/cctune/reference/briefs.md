@@ -320,7 +320,7 @@ Claim only what the evidence holds: the rewrite closes the rubric points the sam
 and a skill makes the task consistent. A measured gain needs paired headless runs of the old
 and the new prompt on the same tasks; propose that as a `manual` item with the exact
 `claude -p` lines and the run count, since every run is billed. Items go to phase 5 with
-`sessions`, `occurrences` and the two rates in `evidence`.
+the sessions, occurrences and two rates in a plain `evidence` sentence; the intent name goes in `source`.
 
 ## J. Adversarial review (after the draft)
 Give the full draft and ask: which disabled item is used (counts)? which rule misses

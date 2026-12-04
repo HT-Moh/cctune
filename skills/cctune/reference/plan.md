@@ -51,6 +51,10 @@ ledger too; `page_url` in a plan is legacy input the first load imports.
 - `levers` (optional, plan level): up to five item ids, biggest effect first. The page lists
   them under "Start here" with each item's `impact`, and the Markdown render opens with them.
   Use the same order as the report's "Five biggest levers" table.
+- `evidence`: one plain sentence a reader understands without the audit's internal names:
+  "You typed proceed 96 times in 11 sessions", not "intents.json cluster 3f8f, brief B". Put the
+  internal source (scan key, file, cluster hash, brief letter) in `source`.
+- `source` (optional): where the evidence came from. The page shows it under Evidence.
 - `headline` (optional): the item's main effect in at most 60 characters, such as "96 prompts a
   month" or "1 live token". The page shows it under the title and in Start here.
 - `confidence` (optional): `checked` when the number was recounted from its source in this run,
@@ -129,8 +133,8 @@ the `claude mcp add/remove` command) and system directories.
 - New skill for this user: `file_create` under `~/.agents/skills/<name>/SKILL.md` plus a
   `symlink` from `~/.claude/skills/<name>` to `../../.agents/skills/<name>`, when the
   config audit shows that convention. Otherwise `file_create` straight into `~/.claude/skills/`.
-  A skill induced from a prompt cluster (brief F) cites the cluster in `evidence` as
-  `hash, sessions, occurrences` from `scan.json`, uses `$ARGUMENTS` for the parts that varied
+  A skill induced from a prompt cluster (brief F) states sessions and occurrences in `evidence`
+  and puts the cluster `hash` from `scan.json` in `source`, uses `$ARGUMENTS` for the parts that varied
   across samples, carries no literal path, branch, host or number from any sample, and has a
   `post` check `file_contains {file, text: "$ARGUMENTS"}` when the prompts varied at all.
 - Prompt cluster to change: a cluster of near-identical prompts with no varying part becomes

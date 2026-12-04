@@ -21,6 +21,10 @@ p { margin: 0; max-width: 68ch; }
 .stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .stats b { color: var(--fg); font-variant-numeric: tabular-nums; }
 #phases { display: grid; gap: 28px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.settled > summary { cursor: pointer; font: 600 15px var(--font); margin-bottom: 10px; }
 .phase { display: grid; gap: 10px; }
 .phase-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .phase-head button { font: 500 12px var(--font); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }

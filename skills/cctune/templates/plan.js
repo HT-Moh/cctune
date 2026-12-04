@@ -13,6 +13,7 @@
   var CLOSED = { applied: 1, done: 1, "applied-purged": 1, dismissed: 1 };
   var STORE = "cctune-selection-" + (plan.generated || "");
   var selected = {};
+  var filter = "all";
   try { selected = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { selected = {}; }
   var byId = {}; plan.items.forEach(function (it) { byId[it.id] = it; });
   var closed = function (it) { return !!CLOSED[it.status]; };
@@ -39,7 +40,7 @@
   }
   function detail(it) {
     var d = el("div", "detail"); d.appendChild(el("p", "youdo", "What you do: " + it.view.you_do)); var dl = el("dl");
-    var rows = [["Why", it.why], ["Evidence", it.evidence], ["Impact", it.impact],
+    var rows = [["Why", it.why], ["Evidence", it.evidence], ["Source", it.source], ["Impact", it.impact],
       ["Consumers", (it.consumers || []).join(", ")], ["Blocked by", blockers(it).join(", ")],
       ["Depends on", (it.depends_on || []).join(", ")], ["Reversible", it.reversible + "; takes effect " + it.takes_effect],
       ["Checks", it.view.checks.join("\n")]];
@@ -74,18 +75,36 @@
     toggle.onclick = function (ev) { ev.preventDefault(); var open = item.classList.toggle("open"); if (open) item.appendChild(detail(it)); else item.removeChild(item.lastChild); toggle.textContent = open ? "Hide" : "Details"; };
     chips.appendChild(toggle); row.appendChild(chips); item.appendChild(row); sec.appendChild(item);
   }
+  function matches(it) {
+    if (filter === "settled") return closed(it);
+    if (closed(it)) return false;
+    if (filter === "claude") return riskOf(it) !== "manual";
+    if (filter === "you") return riskOf(it) === "manual";
+    return true;
+  }
+  function renderPhase(ph, items, root) {
+    var sec = el("section", "phase"); var head = el("div", "phase-head");
+    var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); var n = items.length; h.appendChild(el("small", null, n + (n === 1 ? " item" : " items"))); head.appendChild(h);
+    var b = el("button", null, "Select phase (not manual)"); b.type = "button";
+    b.onclick = function () { items.forEach(function (it) { if (!closed(it) && it.risk !== "manual") selected[it.id] = true; }); render(); }; head.appendChild(b);
+    sec.appendChild(head); if (PHASE_TEXT[ph]) sec.appendChild(el("p", "phase-text", PHASE_TEXT[ph]));
+    items.forEach(function (it) { renderItem(it, sec); });
+    root.appendChild(sec);
+  }
+  function renderSettled(items, root) {
+    var box = el("details", "settled"); box.open = filter === "settled";
+    box.appendChild(el("summary", null, "Settled: " + items.length + (items.length === 1 ? " item" : " items") + " applied, done or dismissed"));
+    var sec = el("section", "phase"); items.forEach(function (it) { renderItem(it, sec); }); box.appendChild(sec); root.appendChild(box);
+  }
   function render() {
     var root = document.getElementById("phases"); root.textContent = "";
-    var byPhase = {}; plan.items.forEach(function (it) { (byPhase[it.phase] = byPhase[it.phase] || []).push(it); });
-    Object.keys(byPhase).sort().forEach(function (ph) {
-      var sec = el("section", "phase"); var head = el("div", "phase-head");
-      var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); var n = byPhase[ph].length; h.appendChild(el("small", null, n + (n === 1 ? " item" : " items"))); head.appendChild(h);
-      var b = el("button", null, "Select phase (not manual)"); b.type = "button";
-      b.onclick = function () { byPhase[ph].forEach(function (it) { if (!closed(it) && it.risk !== "manual") selected[it.id] = true; }); render(); }; head.appendChild(b);
-      sec.appendChild(head); if (PHASE_TEXT[ph]) sec.appendChild(el("p", "phase-text", PHASE_TEXT[ph]));
-      byPhase[ph].forEach(function (it) { renderItem(it, sec); });
-      root.appendChild(sec);
-    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === filter)); });
+    var shown = plan.items.filter(function (it) { return matches(it) && !closed(it); });
+    var byPhase = {}; shown.forEach(function (it) { (byPhase[it.phase] = byPhase[it.phase] || []).push(it); });
+    Object.keys(byPhase).sort().forEach(function (ph) { renderPhase(ph, byPhase[ph], root); });
+    var settled = plan.items.filter(closed);
+    if (settled.length && (filter === "all" || filter === "settled")) renderSettled(settled, root);
+    if (!root.childNodes.length) root.appendChild(el("p", "hint", "No items match this filter."));
     update();
   }
   function update() {
@@ -122,6 +141,7 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (btn) { btn.onclick = function () { copyFrom(btn.getAttribute("data-copy"), btn); }; });
   document.getElementById("selSafe").onclick = function () { plan.items.forEach(function (it) { if (riskOf(it) === "safe" && !closed(it)) selected[it.id] = true; }); render(); };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (b) { b.onclick = function () { filter = b.getAttribute("data-filter"); render(); }; });
   document.getElementById("clear").onclick = function () { selected = {}; render(); };
   var counts = { safe: 0, review: 0, manual: 0, closed: 0 };
   plan.items.forEach(function (it) { counts[riskOf(it)] = (counts[riskOf(it)] || 0) + 1; if (closed(it)) counts.closed++; });
