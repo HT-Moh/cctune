@@ -1,20 +1,21 @@
-"""Decisions made on the plan page, as `ID=apply`, `ID=later` or `ID=dismiss:REASON` tokens.
+"""Decisions made on the plan page, as `ID=apply`, `ID=done`, `ID=later` or `ID=dismiss:REASON` tokens.
 
 The page builds one `/cctune-apply --decide ...` command from its buttons. `--decide` only
-previews: it dry-runs the apply set and prints the dismiss commands. A decision read from a page
+previews: it dry-runs the apply set and prints the done and dismiss commands (`done` is for
+manual items the user did by hand). A decision read from a page
 is a proposal; the user confirms it in chat before anything is written.
 """
 import shlex
 
 from plan_schema import PlanError
 
-VERBS = ("apply", "later", "dismiss")
-USAGE = "expected ID=apply, ID=later or ID=dismiss:REASON"
+VERBS = ("apply", "done", "later", "dismiss")
+USAGE = "expected ID=apply, ID=done, ID=later or ID=dismiss:REASON"
 
 
 def parse_decisions(tokens: list[str], item_ids: set[str]) -> dict:
-    """{"apply": [ids], "later": [ids], "dismiss": [(id, reason)]}; raises PlanError on a bad token."""
-    out: dict = {"apply": [], "later": [], "dismiss": []}
+    """{"apply"|"done"|"later": [ids], "dismiss": [(id, reason)]}; raises PlanError on a bad token."""
+    out: dict = {"apply": [], "done": [], "later": [], "dismiss": []}
     seen: set[str] = set()
     for token in tokens:
         item_id, verb, reason = _split(token)
@@ -38,8 +39,10 @@ def _split(token: str) -> tuple[str, str, str]:
 
 
 def summary_lines(decisions: dict) -> list[str]:
-    """What the page decided, then the dismiss commands to run once the user confirms."""
+    """What the page decided, then the done and dismiss commands to run once the user confirms."""
     lines = [f"apply: {' '.join(decisions['apply']) or '-'}", f"later: {' '.join(decisions['later']) or '-'}"]
+    if decisions["done"]:
+        lines.append(f"done: /cctune-apply --done {' '.join(decisions['done'])}")
     for item_id, reason in decisions["dismiss"]:
         lines.append(f"dismiss: /cctune-apply --dismiss {item_id} --reason {shlex.quote(reason)}")
     return lines

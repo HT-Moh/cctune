@@ -7,7 +7,7 @@
   apply.py --explain ID
   apply.py --done ID... | --undone ID...   record manual items the user did (undone also reopens a dismissed item)
   apply.py --dismiss ID... --reason TEXT   never propose this change again, with the reason the next audit reads
-  apply.py --decide ID=apply ID=later ID=dismiss:REASON ...   preview the plan page's decisions; writes nothing
+  apply.py --decide ID=apply ID=done ID=later ID=dismiss:REASON ...   preview the plan page's decisions; writes nothing
   apply.py --history                       what earlier plans already applied, did or dismissed (the ledger)
   apply.py --rollback ID... [--force]
   apply.py --purge-backup ID

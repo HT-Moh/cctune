@@ -10,13 +10,18 @@ IDS = {"P0-01", "P6-01", "P0-03"}
 
 def test_parse_groups_decisions_by_verb():
     d = decide.parse_decisions(["P6-01=apply", "P0-03=dismiss:cron prunes these", "P0-01=later"], IDS)
-    assert d == {"apply": ["P6-01"], "later": ["P0-01"], "dismiss": [("P0-03", "cron prunes these")]}
+    assert d == {"apply": ["P6-01"], "done": [], "later": ["P0-01"], "dismiss": [("P0-03", "cron prunes these")]}
+
+
+def test_done_prints_the_done_command_for_manual_items():
+    d = decide.parse_decisions(["P0-01=done"], IDS)
+    assert "done: /cctune-apply --done P0-01" in decide.summary_lines(d)
 
 
 @pytest.mark.parametrize("token, message", [
-    ("P6-01", "P6-01: expected ID=apply, ID=later or ID=dismiss:REASON"),
+    ("P6-01", "P6-01: expected ID=apply, ID=done, ID=later or ID=dismiss:REASON"),
     ("P9-09=apply", "P9-09: no such item"),
-    ("P6-01=maybe", "P6-01: expected ID=apply, ID=later or ID=dismiss:REASON"),
+    ("P6-01=maybe", "P6-01: expected ID=apply, ID=done, ID=later or ID=dismiss:REASON"),
     ("P6-01=dismiss", "P6-01: a dismiss needs a reason, as P6-01=dismiss:REASON"),
 ])
 def test_parse_rejects_bad_tokens(token, message):
