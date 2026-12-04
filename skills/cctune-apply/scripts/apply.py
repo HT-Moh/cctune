@@ -7,6 +7,7 @@
   apply.py --explain ID
   apply.py --done ID... | --undone ID...   record manual items the user did (undone also reopens a dismissed item)
   apply.py --dismiss ID... --reason TEXT   never propose this change again, with the reason the next audit reads
+  apply.py --decide ID=apply ID=later ID=dismiss:REASON ...   preview the plan page's decisions; writes nothing
   apply.py --history                       what earlier plans already applied, did or dismissed (the ledger)
   apply.py --rollback ID... [--force]
   apply.py --purge-backup ID
@@ -23,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backup  # noqa: E402
 import checks  # noqa: E402
+import decide  # noqa: E402
 import ledger  # noqa: E402
 import plan_store  # noqa: E402
 import report  # noqa: E402
@@ -52,6 +54,7 @@ def parse(argv):
     ap.add_argument("--undone", nargs="+", metavar="ID")
     ap.add_argument("--dismiss", nargs="+", metavar="ID")
     ap.add_argument("--reason", default="")
+    ap.add_argument("--decide", nargs="+", metavar="ID=VERB")
     ap.add_argument("--history", action="store_true")
     ap.add_argument("--explain", metavar="ID")
     ap.add_argument("--purge-backup", metavar="ID")
@@ -93,6 +96,14 @@ def cmd_apply(plan, items, plan_path, a):
     for line in runner.apply_items(plan, items, plan_path, expect=a.expect, confirmed=confirmed):
         say(line)
     say("settings, hooks and CLAUDE.md changes load in the next session.")
+
+
+def cmd_decide(plan, tokens):
+    decisions = decide.parse_decisions(tokens, set(selection.by_id(plan)))
+    for line in decide.summary_lines(decisions):
+        say(line)
+    if decisions["apply"]:
+        cmd_dry_run(plan, selection.select(plan, decisions["apply"]))
 
 
 def cmd_rollback(plan, plan_path, ids, force):
@@ -161,6 +172,8 @@ def dispatch(a) -> None:
         return say(report.explain(item, plan))
     if a.page:
         return say(report.page_lines(plan, plan_path))
+    if a.decide:
+        return cmd_decide(plan, a.decide)
     if a.history:
         return say(report.history_table(ledger.history()))
     if a.set_page:
