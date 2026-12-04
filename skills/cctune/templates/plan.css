@@ -57,6 +57,15 @@ p { margin: 0; max-width: 68ch; }
 .phase-text { font-size: 13px; color: var(--muted); }
 .item.disabled .row { opacity: 0.6; }
 .hint { font-size: 13px; color: var(--muted); }
+.summary { margin-top: 12px; font-size: 14px; max-width: 68ch; }
+.summary > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+#summary { margin-top: 6px; }
+.levers { margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.levers ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14px; }
+.levers a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.levers a:hover { text-decoration: underline; }
+.lever-impact { color: var(--muted); }
+.item { scroll-margin-top: 16px; }
 footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); }

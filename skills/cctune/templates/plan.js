@@ -97,6 +97,17 @@
     document.getElementById("warn").textContent = blocked.length ? "Blocked until their prerequisites are done: " + blocked.map(function (id) { return id + " needs " + blockers(byId[id]).join(", "); }).join("; ") : "";
     try { localStorage.setItem(STORE, JSON.stringify(selected)); } catch (e) {}
   }
+  function showSummary() {
+    document.getElementById("summary").textContent = plan.summary || "";
+    document.getElementById("summaryBox").hidden = !plan.summary;
+    var list = document.getElementById("leverList");
+    (plan.levers || []).filter(function (id) { return byId[id]; }).forEach(function (id) {
+      var li = el("li"); var a = el("a", null, id + " " + byId[id].title); a.href = "#item-" + id;
+      li.appendChild(a); if (byId[id].impact) li.appendChild(el("span", "lever-impact", " · " + byId[id].impact));
+      list.appendChild(li);
+    });
+    document.getElementById("levers").hidden = !list.childNodes.length;
+  }
   function copyFrom(id, btn) {
     var text = document.getElementById(id).textContent; var label = btn.textContent;
     function done(ok) { btn.textContent = ok ? "Copied" : "Select the text and copy"; setTimeout(function () { btn.textContent = label; }, 1800); }
@@ -116,5 +127,6 @@
    ["done", counts.closed, "applied or recorded with --done"]]
     .forEach(function (row) { stats.appendChild(stat(row[0], row[1], row[2])); });
   document.getElementById("stale").textContent = "Rendered " + (planEl.getAttribute("data-rendered-at") || "?") + ". Statuses do not refresh here: after applying, run /cctune-apply --list.";
+  showSummary();
   render();
 })();

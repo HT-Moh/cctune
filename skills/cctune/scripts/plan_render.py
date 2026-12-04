@@ -73,6 +73,7 @@ def _item_md(item, plan):
 def render_md(plan):
     out = [f"# Claude Code tuning plan ({plan.get('window_days', '?')} days, generated {plan.get('generated', '')[:16]})", "",
            plan.get("summary", ""), "",
+           *_levers_md(plan),
            "Risk: `safe` = reversible, no judgement needed; `review` = read the diff (deletes, env, permissions, "
            "hooks, instruction files); `manual` = only you can do it, then record it with `--done`.", ""]
     for ph in sorted({it["phase"] for it in plan["items"]}):
@@ -87,6 +88,14 @@ def render_md(plan):
             "3. Manual items, once done: `/cctune-apply --done " + " ".join(manual) + "`",
             "", "`/cctune-apply --rollback P1-02` undoes one item; `--explain P1-02` shows why, consumers and checks.", ""]
     return redact("\n".join(out))
+
+
+def _levers_md(plan):
+    """`## Start here`: the plan's levers in order, each with its impact; nothing without levers."""
+    by_id = {it["id"]: it for it in plan["items"]}
+    rows = [f"{n}. **{i}** {by_id[i]['title']}: {by_id[i].get('impact', '')}"
+            for n, i in enumerate(plan.get("levers") or [], 1) if i in by_id]
+    return ["## Start here", "", *rows, ""] if rows else []
 
 
 def op_md(op):
