@@ -4,7 +4,7 @@ from pathlib import Path
 
 import plan_render
 
-TEMPLATE = Path(plan_render.TEMPLATE)
+TEMPLATE_TEXT = plan_render.template_source()
 SETTINGS = "~/.claude/settings.json"
 
 
@@ -30,7 +30,7 @@ def test_html_escapes_lt_in_json():
 
 
 def test_template_has_no_innerHTML():
-    assert "innerHTML" not in TEMPLATE.read_text(encoding="utf-8")
+    assert "innerHTML" not in TEMPLATE_TEXT
 
 
 def test_html_embeds_rendered_at_and_mtime():
@@ -80,14 +80,14 @@ def test_html_embeds_effective_risk_per_item():
     item = mkitem("P1-02", [{"kind": "json_set", "file": SETTINGS, "path": ["statusLine", "command"], "value": "x"}])
     html = plan_render.render_html(mkplan(item), rendered_at="r", plan_mtime="m")
     assert '"risk_effective": "review"' in html
-    tpl = TEMPLATE.read_text(encoding="utf-8")
+    tpl = TEMPLATE_TEXT
     assert "risk_effective" in tpl and 'it.risk === "safe"' not in tpl
 
 
-def test_page_header_is_one_stats_line_without_summary_or_legend():
-    text = TEMPLATE.read_text(encoding="utf-8")
+def test_page_header_is_one_stats_line_with_the_summary_collapsed():
+    text = TEMPLATE_TEXT
     header = text.split("<header>", 1)[1].split("</header>", 1)[0]
-    assert 'id="summary"' not in text and 'id="legend"' not in text
+    assert '<details class="summary"' in header and 'id="legend"' not in text
     assert "Tick the changes you want" not in text and "days in window" not in text
     assert header.count("<p") <= 1 and 'id="stats"' in header
 
@@ -116,7 +116,7 @@ def test_md_renders_manual_steps_as_numbered_list_with_fenced_code():
 
 
 def test_template_renders_steps_and_pins_the_highlighter_version():
-    tpl = TEMPLATE.read_text()
+    tpl = TEMPLATE_TEXT
     assert 'class="steps"' in tpl or '"steps"' in tpl
     assert re.search(r"cdnjs\.cloudflare\.com/ajax/libs/highlight\.js/\d+\.\d+\.\d+/highlight\.min\.js", tpl)
     assert "window.hljs" in tpl
@@ -157,13 +157,13 @@ def test_html_embeds_the_reader_view_per_item():
 
 
 def test_template_shows_who_acts_changes_and_phase_meaning():
-    tpl = TEMPLATE.read_text(encoding="utf-8")
+    tpl = TEMPLATE_TEXT
     for needle in ("What you do", "it.view.changes", "PHASE_TEXT", "You do it", "Claude applies"):
         assert needle in tpl, needle
 
 
 def test_template_counts_one_item_in_the_singular_and_spaces_phases():
-    text = TEMPLATE.read_text(encoding="utf-8")
+    text = TEMPLATE_TEXT
     assert '=== 1 ? " item" : " items"' in text
     assert "#phases { display: grid; gap: 28px; }" in text
 
@@ -171,3 +171,30 @@ def test_template_counts_one_item_in_the_singular_and_spaces_phases():
 def test_readme_sample_plan_is_valid():
     sample = Path(__file__).resolve().parents[3] / "docs" / "sample-plan.json"
     assert plan_render.validate(json.loads(sample.read_text(encoding="utf-8"))) == []
+
+
+def test_diff_lines_are_coloured():
+    assert ".hljs-addition" in TEMPLATE_TEXT and ".hljs-deletion" in TEMPLATE_TEXT
+
+
+def lever_plan():
+    one = mkitem("P1-01", [{"kind": "json_set", "file": SETTINGS, "path": ["a"], "value": 1}], impact="96 prompts")
+    two = mkitem("P2-01", [{"kind": "json_set", "file": SETTINGS, "path": ["b"], "value": 2}], impact="1 token")
+    return dict(mkplan(one, two), summary="Two levers.", levers=["P2-01", "P1-01"])
+
+
+def test_md_lists_the_levers_in_order_after_the_summary():
+    md = plan_render.render_md(lever_plan())
+    start = md.index("## Start here")
+    assert md.index("Two levers.") < start
+    assert md.index("P2-01", start) < md.index("P1-01", start)
+    assert "1 token" in md[start:md.index("## Phase")]
+
+
+def test_md_without_levers_has_no_start_here():
+    assert "## Start here" not in plan_render.render_md(mkplan(lever_plan()["items"][0]))
+
+
+def test_template_shows_summary_and_start_here():
+    assert 'id="summary"' in TEMPLATE_TEXT and 'id="levers"' in TEMPLATE_TEXT
+    assert "plan.levers" in TEMPLATE_TEXT and "plan.summary" in TEMPLATE_TEXT

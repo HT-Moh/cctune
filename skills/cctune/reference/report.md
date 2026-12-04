@@ -9,8 +9,8 @@ file. Numbers carry units and their source. No metaphors.
    before, after, change, since); one sentence per row whose change is zero or in the wrong
    direction. Omit the section only when the script prints that nothing was recorded.
 3. **Findings by angle** (A–M): 3–8 bullets each, every bullet with count + path + method.
-4. **Five biggest levers**: a five-row table (id, title, impact with its number) taken from
-   `plan.json`; the full ranked list is on the page and in `<plan>.md`, never pasted into the
+4. **Five biggest levers**: a five-row table (id, title, impact with its number) in the order
+   of `plan.json` `levers`; the full ranked list is on the page and in `<plan>.md`, never pasted into the
    terminal. Phases: 0 security (rotate, relocate, scrub) · 1 global config ·
    2 instruction files · 3 skills, rules and scripts · 4 pipelines · 5 habits · 6 later.
    Every id you mention exists in `plan.json`; never describe a change that has no item.
