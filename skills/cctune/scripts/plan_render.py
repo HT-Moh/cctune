@@ -122,10 +122,11 @@ def op_line(op):
 def template_source():
     """The page template with its stylesheet and script inlined: an Artifact is one file."""
     parts = {}
-    for name in ("plan.html", "plan.css", "plan.js"):
+    for name in ("plan.html", "plan.css", "plan-decisions.js", "plan.js"):
         with open(os.path.join(TEMPLATE_DIR, name), encoding="utf-8") as fh:
             parts[name] = fh.read()
-    return parts["plan.html"].replace("{{PLAN_CSS}}", parts["plan.css"]).replace("{{PLAN_JS}}", parts["plan.js"])
+    script = parts["plan-decisions.js"] + parts["plan.js"]
+    return parts["plan.html"].replace("{{PLAN_CSS}}", parts["plan.css"]).replace("{{PLAN_JS}}", script)
 
 
 def render_html(plan, rendered_at, plan_mtime):

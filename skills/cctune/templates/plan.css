@@ -29,8 +29,7 @@ p { margin: 0; max-width: 68ch; }
 .phase-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .phase-head button { font: 500 12px var(--font); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
 .item { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
-.row { display: grid; grid-template-columns: 24px 60px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; }
-.row input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.row { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; }
 .id { font: 500 13px var(--mono); color: var(--muted); }
 .title { min-width: 0; font-weight: 500; }
 .headline { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
@@ -86,5 +85,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .count { font-size: 13px; color: var(--muted); }
 .count b { color: var(--fg); font-variant-numeric: tabular-nums; }
 .warnline { font-size: 13px; color: var(--warn); }
-@media (max-width: 560px) { .row { grid-template-columns: 24px 1fr; } .id { order: 3; } .chips { order: 4; grid-column: 2; justify-content: flex-start; } .detail { padding-left: 14px; } .cmdrow { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .row { grid-template-columns: 60px 1fr; } .chips { grid-column: 1 / -1; justify-content: flex-start; } .detail { padding-left: 14px; } .cmdrow { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: no-preference) { .detail { animation: open .12s ease-out; } @keyframes open { from { opacity: 0 } } }
+.decide { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 10px 86px; }
+.pick { font: 500 12px var(--font); color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.pick[aria-pressed="true"].pick-apply, .pick[aria-pressed="true"].pick-done { background: var(--safe); border-color: var(--safe); color: var(--surface); }
+.pick[aria-pressed="true"].pick-later { background: var(--chip-bg); border-color: var(--muted); }
+.pick[aria-pressed="true"].pick-dismiss { background: var(--warn); border-color: var(--warn); color: var(--surface); }
+.reason { padding: 0 14px 12px 86px; }
+.reason input { width: 100%; max-width: 560px; font: 13px var(--font); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button.small { padding: 4px 8px; font-size: 12px; }
+@media (max-width: 560px) { .decide, .reason { padding-left: 14px; } }

@@ -11,11 +11,11 @@
     6: "Ideas that need more evidence before they become a change." };
   var WHO = { safe: "Claude applies", review: "Claude applies after you review", manual: "You do it" };
   var CLOSED = { applied: 1, done: 1, "applied-purged": 1, dismissed: 1 };
-  var STORE = "cctune-selection-" + (plan.generated || "");
-  var selected = {};
   var filter = "all";
-  try { selected = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) { selected = {}; }
+  var syncNote = "";
+  var commentsApi = null;
   var byId = {}; plan.items.forEach(function (it) { byId[it.id] = it; });
+  var decisions = CctuneDecisions.create(plan, byId, function (note) { if (note) syncNote = note; render(); });
   var closed = function (it) { return !!CLOSED[it.status]; };
   var riskOf = function (it) { return it.risk_effective || it.risk; };
 
@@ -65,15 +65,35 @@
     var b = blockers(it); if (b.length && !closed(it)) chips.appendChild(el("span", "chip blocked", "needs " + b.join(", ")));
     return chips;
   }
+  function decisionBar(it) {
+    var bar = el("span", "decide"); var current = decisions.get(it.id);
+    var verbs = riskOf(it) === "manual" ? [["done", "Done"], ["later", "Later"], ["dismiss", "Dismiss"]] : [["apply", "Apply"], ["later", "Later"], ["dismiss", "Dismiss"]];
+    verbs.forEach(function (v) {
+      var b = el("button", "pick pick-" + v[0], v[1]); b.type = "button";
+      var on = !!current && current.verb === v[0]; b.setAttribute("aria-pressed", String(on));
+      b.onclick = function () { decisions.set(it.id, on ? null : v[0], current && current.reason); };
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  function reasonRow(it) {
+    var row = el("div", "reason"); var input = el("input"); input.type = "text"; input.maxLength = 200;
+    input.placeholder = "Why not? The next audit reads this reason."; input.value = decisions.get(it.id).reason || "";
+    input.setAttribute("aria-label", "Reason for dismissing " + it.id);
+    input.onchange = function () { decisions.set(it.id, "dismiss", input.value); };
+    row.appendChild(input); return row;
+  }
   function renderItem(it, sec) {
     var item = el("article", "item" + (closed(it) ? " disabled" : "")); item.id = "item-" + it.id;
-    var row = el("label", "row"); var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + it.id; cb.checked = !!selected[it.id] && !closed(it); cb.disabled = closed(it);
-    cb.onchange = function () { selected[it.id] = cb.checked; update(); };
-    row.appendChild(cb); row.appendChild(el("span", "id", it.id)); var title = el("span", "title", it.title); if (it.headline) title.appendChild(el("span", "headline", it.headline)); row.appendChild(title);
+    var row = el("div", "row");
+    row.appendChild(el("span", "id", it.id)); var title = el("span", "title", it.title); if (it.headline) title.appendChild(el("span", "headline", it.headline)); row.appendChild(title);
     var chips = chipsFor(it);
-    var toggle = el("button", "ghost", "Details"); toggle.type = "button"; toggle.style.cssText = "padding:4px 8px;font-size:12px";
-    toggle.onclick = function (ev) { ev.preventDefault(); var open = item.classList.toggle("open"); if (open) item.appendChild(detail(it)); else item.removeChild(item.lastChild); toggle.textContent = open ? "Hide" : "Details"; };
-    chips.appendChild(toggle); row.appendChild(chips); item.appendChild(row); sec.appendChild(item);
+    if (commentsApi) { var c = el("button", "ghost small", "Comment"); c.type = "button"; c.onclick = function () { commentsApi.openComposer({ element: item }).catch(function () {}); }; chips.appendChild(c); }
+    var toggle = el("button", "ghost small", "Details"); toggle.type = "button";
+    toggle.onclick = function () { var open = item.classList.toggle("open"); var d = item.querySelector(".detail"); if (open) item.appendChild(detail(it)); else if (d) item.removeChild(d); toggle.textContent = open ? "Hide" : "Details"; };
+    chips.appendChild(toggle); row.appendChild(chips); item.appendChild(row);
+    if (!closed(it)) { item.appendChild(decisionBar(it)); if ((decisions.get(it.id) || {}).verb === "dismiss") item.appendChild(reasonRow(it)); }
+    sec.appendChild(item);
   }
   function matches(it) {
     if (filter === "settled") return closed(it);
@@ -85,8 +105,8 @@
   function renderPhase(ph, items, root) {
     var sec = el("section", "phase"); var head = el("div", "phase-head");
     var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); var n = items.length; h.appendChild(el("small", null, n + (n === 1 ? " item" : " items"))); head.appendChild(h);
-    var b = el("button", null, "Select phase (not manual)"); b.type = "button";
-    b.onclick = function () { items.forEach(function (it) { if (!closed(it) && it.risk !== "manual") selected[it.id] = true; }); render(); }; head.appendChild(b);
+    var b = el("button", null, "Apply phase (not manual)"); b.type = "button";
+    b.onclick = function () { items.forEach(function (it) { if (!closed(it) && riskOf(it) !== "manual") decisions.set(it.id, "apply"); }); }; head.appendChild(b);
     sec.appendChild(head); if (PHASE_TEXT[ph]) sec.appendChild(el("p", "phase-text", PHASE_TEXT[ph]));
     items.forEach(function (it) { renderItem(it, sec); });
     root.appendChild(sec);
@@ -108,19 +128,18 @@
     update();
   }
   function update() {
-    var ids = plan.items.filter(function (it) { return selected[it.id] && !closed(it); }).map(function (it) { return it.id; });
-    var manual = ids.filter(function (id) { return byId[id].risk === "manual"; });
-    var toApply = ids.filter(function (id) { return byId[id].risk !== "manual"; });
-    document.getElementById("cmdDry").textContent = "/cctune-apply --dry-run" + (toApply.length ? " " + toApply.join(" ") : "");
-    document.getElementById("cmdApply").textContent = "/cctune-apply" + (toApply.length ? " " + toApply.join(" ") : "") + " --expect <digest from the preview>";
-    document.getElementById("cmdDone").textContent = "/cctune-apply --done " + manual.join(" ");
-    document.getElementById("rowDone").hidden = !manual.length;
-    var count = document.getElementById("count"); count.textContent = "";
-    count.appendChild(el("b", null, String(ids.length))); count.appendChild(document.createTextNode(" selected" + (manual.length ? ", " : "")));
-    if (manual.length) { count.appendChild(el("b", null, String(manual.length))); count.appendChild(document.createTextNode(" manual: do them yourself, then copy the done command")); }
-    var blocked = toApply.filter(function (id) { return blockers(byId[id]).length; });
-    document.getElementById("warn").textContent = blocked.length ? "Blocked until their prerequisites are done: " + blocked.map(function (id) { return id + " needs " + blockers(byId[id]).join(", "); }).join("; ") : "";
-    try { localStorage.setItem(STORE, JSON.stringify(selected)); } catch (e) {}
+    var toks = decisions.tokens(); var count = { apply: 0, done: 0, later: 0, dismiss: 0 };
+    plan.items.forEach(function (it) { var d = decisions.get(it.id); if (d) count[d.verb]++; });
+    document.getElementById("cmdDecide").textContent = "/cctune-apply --decide" + (toks.length ? " " + toks.join(" ") : "");
+    var c = document.getElementById("count"); c.textContent = "";
+    [["apply", "to apply"], ["done", "done by you"], ["later", "later"], ["dismiss", "dismissed"]].forEach(function (k, n) {
+      if (n) c.appendChild(document.createTextNode(" · ")); c.appendChild(el("b", null, String(count[k[0]]))); c.appendChild(document.createTextNode(" " + k[1]));
+    });
+    document.getElementById("syncNote").textContent = syncNote;
+    var blocked = plan.items.filter(function (it) { var d = decisions.get(it.id); return d && d.verb === "apply" && blockers(it).length; });
+    var noReason = plan.items.filter(function (it) { var d = decisions.get(it.id); return d && d.verb === "dismiss" && !d.reason; });
+    document.getElementById("warn").textContent = blocked.map(function (it) { return it.id + " needs " + blockers(it).join(", ") + " first"; })
+      .concat(noReason.map(function (it) { return it.id + ": add a reason for the dismissal"; })).join("; ");
   }
   function showSummary() {
     document.getElementById("summary").textContent = plan.summary || "";
@@ -140,9 +159,9 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (btn) { btn.onclick = function () { copyFrom(btn.getAttribute("data-copy"), btn); }; });
-  document.getElementById("selSafe").onclick = function () { plan.items.forEach(function (it) { if (riskOf(it) === "safe" && !closed(it)) selected[it.id] = true; }); render(); };
+  document.getElementById("selSafe").onclick = function () { plan.items.forEach(function (it) { if (riskOf(it) === "safe" && !closed(it)) decisions.set(it.id, "apply"); }); };
   Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (b) { b.onclick = function () { filter = b.getAttribute("data-filter"); render(); }; });
-  document.getElementById("clear").onclick = function () { selected = {}; render(); };
+  document.getElementById("clear").onclick = function () { decisions.clear(); };
   var counts = { safe: 0, review: 0, manual: 0, closed: 0 };
   plan.items.forEach(function (it) { counts[riskOf(it)] = (counts[riskOf(it)] || 0) + 1; if (closed(it)) counts.closed++; });
   var stats = document.getElementById("stats");
@@ -155,4 +174,6 @@
   document.getElementById("stale").textContent = "Rendered " + (planEl.getAttribute("data-rendered-at") || "?") + ". Statuses do not refresh here: after applying, run /cctune-apply --list.";
   showSummary();
   render();
+  decisions.connect();
+  CctuneDecisions.connectComments(function (api) { commentsApi = api; render(); });
 })();

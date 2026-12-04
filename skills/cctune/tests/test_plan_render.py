@@ -224,3 +224,15 @@ def test_page_has_filters_and_a_settled_section():
     for name in ("all", "claude", "you", "settled"):
         assert f'data-filter="{name}"' in TEMPLATE_TEXT
     assert "Settled" in TEMPLATE_TEXT
+
+
+def test_page_builds_one_decide_command_from_per_item_buttons():
+    assert 'data-copy="cmdDecide"' in TEMPLATE_TEXT and "/cctune-apply --decide" in TEMPLATE_TEXT
+    assert 'id="cmdDry"' not in TEMPLATE_TEXT and 'type = "checkbox"' not in TEMPLATE_TEXT
+    for verb in ("apply", "done", "later", "dismiss"):
+        assert f'["{verb}", ' in TEMPLATE_TEXT
+
+
+def test_page_saves_decisions_in_the_artifact_db_and_offers_comments_when_available():
+    assert 'window.claude.use("db")' in TEMPLATE_TEXT and '"plans/" + planKey(plan) + "/decisions"' in TEMPLATE_TEXT
+    assert 'window.claude.use("comments")' in TEMPLATE_TEXT and "openComposer({ element: item })" in TEMPLATE_TEXT
