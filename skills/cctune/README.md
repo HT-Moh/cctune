@@ -1,56 +1,63 @@
-# cctune
+# cctune: the audit
 
-Audits your Claude Code usage over the last N days and produces a ranked, evidence-backed tuning
-plan. It streams your session transcripts (`~/.claude/projects/**/*.jsonl`), reads your settings,
-hooks, plugins, skills and instruction files, fetches the official docs, and runs ten read-only
-analysis agents (headless runs, interactive workflow, waits, permissions, subagents, config,
-quality, security, context, skill and tool coverage) plus an adversarial pass. The coverage
-angle lists every installed skill, MCP server and agent (`scripts/skill_inventory.py`) and
-reports the skills a prompt matched but the session never invoked, and the MCP servers
-configured but never called. The result is one `plan.json` under
-`~/.claude/tune/plans/`, a Markdown report and a checklist page. It changes nothing; the
-companion skill `cctune-apply` applies the items you pick.
+[← Project overview](../../README.md) · [cctune-apply: apply the plan →](../cctune-apply/README.md)
 
-What the scan measures is documented in `reference/schema.md`; the agent briefs are in
-`reference/briefs.md`; the plan format in `reference/plan.md`.
+`/cctune` reads your Claude Code transcripts and config, checks every finding against the official
+docs, and writes a ranked plan. It changes nothing in your setup; [`/cctune-apply`](../cctune-apply/README.md)
+applies the items you choose.
 
-The scan also finds prompts you keep typing (`repeated_prompts`, `near_duplicate_prompts`:
-the same text across 3+ sessions or 5+ times in total, stored as hashes with the session
-files they came from) and 3-step tool sequences you run by hand in 3+ sessions
-(`recurring_tool_sequences`). `scripts/prompt_samples.py --scan scan.json --hash <h>` reads
-sample prompts back from those files (secret-shaped text is redacted) so the config angle can
-propose a skill, a `$ARGUMENTS` skill or a CLAUDE.md line for each cluster.
+## Arguments
 
-## Usage
+`/cctune [days] [projects] [focus]`, all optional:
 
-```
-/cctune            # 30 days, the five busiest projects
-/cctune 14         # 14 days
-/cctune 30 project_a,project_b cost
-/cctune 30 "" prompting     # default projects, one focus (cost, speed, quality, security, prompting, automation)
-```
+| Argument | Default | Example |
+| :- | :- | :- |
+| `days` | 30 | `/cctune 14` |
+| `projects` | your five busiest projects | `/cctune 30 project_a,project_b` |
+| `focus` | every angle | `/cctune 30 "" prompting` |
 
-The run costs roughly 650k to 1M tokens for twelve agents, the prompt-labelling agents and an adversarial review over 30 days of a heavy user.
+A focus runs a subset of the analysis agents (briefs in [`reference/briefs.md`](reference/briefs.md)).
+F (config and instructions), H (security) and the adversarial review J run under every focus.
+
+| Focus | Agents |
+| :- | :- |
+| `cost` | E subagents, I context, K skill and tool coverage, F, H |
+| `speed` | C waits, D permissions and hooks, F, H |
+| `quality` | B interactive workflow, G quality, F, H |
+| `security` | D, H, F |
+| `prompting` | B, L instruction layer, M prompt rewrites, F, H |
+| `automation` | A headless runs, K, M, F, H |
+| none | all twelve (A–I, K–M) |
+
+A full run over 30 days of a heavy user costs roughly 650,000 to 1,000,000 tokens.
+
+## What it reads and writes
+
+| Reads | Writes |
+| :- | :- |
+| `~/.claude/projects/**/*.jsonl` (streamed line by line) | `~/.claude/tune/plans/<date>-<id>.json`: the plan |
+| `~/.claude/settings.json`, `~/.claude.json`, plugins, skills, hooks | `<plan>.md` and `<plan>.html`: the report and the page |
+| `CLAUDE.md`, `AGENTS.md` and rule files | `~/.claude/tune/work/<session>/`: scan output for this run |
+| The official Claude Code docs, fetched each run | `~/.claude/tune/work/cache/`: scan cache, so later runs read only new files |
+
+Secret values are never printed or stored: key names and paths only.
+
+## Reference files
+
+| File | Holds |
+| :- | :- |
+| [`reference/schema.md`](reference/schema.md) | Every signal the scan counts, and how |
+| [`reference/briefs.md`](reference/briefs.md) | The agent briefs and the focus table |
+| [`reference/prompts.md`](reference/prompts.md) | How repeated prompts are grouped by meaning and rewritten |
+| [`reference/plan.md`](reference/plan.md) | The `plan.json` format: fields, risks, operations, checks |
+| [`reference/report.md`](reference/report.md) | What the terminal report contains |
+| [`reference/docs.md`](reference/docs.md) | Which docs pages are fetched and graded |
+| [`reference/traps.md`](reference/traps.md) | Mistakes earlier audits made, checked on every run |
 
 ## Install
 
-Install the plugin (both skills ship together):
+Both skills install together as one plugin; see [Quick start](../../README.md#quick-start).
 
-```
-/plugin marketplace add HT-Moh/cctune
-/plugin install cctune@cctune
-```
+## Tests
 
-Or clone and link, which keeps `git pull` as the update path:
-
-```bash
-git clone https://github.com/HT-Moh/cctune.git ~/src/cctune
-ln -s ~/src/cctune/skills/cctune ~/.claude/skills/cctune
-ln -s ~/src/cctune/skills/cctune-apply ~/.claude/skills/cctune-apply
-```
-
-Restart Claude Code after either. The two skills import from each other, so keep them side
-by side.
-
-Requirements: Python 3.10+, `jq`, `gh` (for the quality angle), `curl` (docs fetch). Tests:
-`python3 -m pytest -q skills/cctune` from the repo root.
+`python3 -m pytest -q skills/cctune` from the repository root.
