@@ -25,6 +25,7 @@ h2 small { color: var(--muted); font-weight: 400; }
 p { margin: 0; max-width: 68ch; }
 .stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .stats b { color: var(--fg); font-variant-numeric: tabular-nums; }
+#phases { display: grid; gap: 28px; }
 .phase { display: grid; gap: 10px; }
 .phase-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .phase-head button { font: 500 12px var(--font); color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
@@ -176,7 +177,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     var byPhase = {}; plan.items.forEach(function (it) { (byPhase[it.phase] = byPhase[it.phase] || []).push(it); });
     Object.keys(byPhase).sort().forEach(function (ph) {
       var sec = el("section", "phase"); var head = el("div", "phase-head");
-      var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); h.appendChild(el("small", null, byPhase[ph].length + " items")); head.appendChild(h);
+      var h = el("h2", null, "Phase " + ph + " · " + (PHASES[ph] || "")); var n = byPhase[ph].length; h.appendChild(el("small", null, n + (n === 1 ? " item" : " items"))); head.appendChild(h);
       var b = el("button", null, "Select phase (not manual)"); b.type = "button";
       b.onclick = function () { byPhase[ph].forEach(function (it) { if (!closed(it) && it.risk !== "manual") selected[it.id] = true; }); render(); }; head.appendChild(b);
       sec.appendChild(head); if (PHASE_TEXT[ph]) sec.appendChild(el("p", "phase-text", PHASE_TEXT[ph]));
