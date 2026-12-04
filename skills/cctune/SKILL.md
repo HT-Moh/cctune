@@ -96,7 +96,8 @@ match aborts the skill.
    and the main model for B, F, G, L, M. If `$focus` is set, run only the briefs the Focus table in
    `reference/briefs.md` lists for it. Wait for every report (rule 7).
 4. **Synthesis.** Turn the findings into plan items per `reference/plan.md`: id, phase,
-   risk, why, evidence, docs URL, impact with a number, `depends_on`, `consumers` (who reads
+   risk, why, evidence, docs URL, impact with a number, a `headline` (the effect in under 60
+   characters), `confidence` (`checked` when you recounted the number from its source, else `estimate`), `depends_on`, `consumers` (who reads
    a value you delete or replace; grep the key name), `reversible`, `takes_effect`,
    `contains_secret`, structured `checks`, and ops that a script can execute (or a `manual` op
    whose `steps` give one action each with the exact command in `code`). Put `expect` (the value you saw) on every `json_set`/`json_delete`
