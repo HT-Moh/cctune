@@ -53,7 +53,7 @@ def _risk_label(item):
 def _item_md(item, plan):
     status = item.get("status", "proposed")
     out = [f"\n### {item['id']} {item['title']}  {_risk_label(item)}" + (f"  status: {status}" if status != "proposed" else ""),
-           f"- Why: {item['why']}", f"- Evidence: {item['evidence']}", f"- Impact: {item['impact']}" + (f" ({item['confidence']})" if item.get("confidence") else ""),
+           f"- Why: {item['why']}", f"- Evidence: {item['evidence']}", *([f"- Source: {item['source']}"] if item.get("source") else []), f"- Impact: {item['impact']}" + (f" ({item['confidence']})" if item.get("confidence") else ""),
            f"- Reversible: {item.get('reversible', 'full')}; takes effect: {item.get('takes_effect', 'next-session')}",
            f"- Docs: {item['docs'] or 'UNVERIFIED'}"]
     if item.get("consumers"):

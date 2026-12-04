@@ -210,3 +210,17 @@ def test_md_start_here_prefers_the_headline():
     p["items"][1]["headline"] = "1 live token"
     md = plan_render.render_md(p)
     assert "1 live token" in md[md.index("## Start here"):md.index("## Phase")]
+
+
+def test_detail_shows_source_and_md_lists_it():
+    assert '["Source", it.source]' in TEMPLATE_TEXT
+    p = lever_plan()
+    p["items"][0]["source"] = "scan.json patterns.nudge_prompts"
+    assert "- Source: scan.json patterns.nudge_prompts" in plan_render.render_md(p)
+
+
+def test_page_has_filters_and_a_settled_section():
+    assert 'id="filters"' in TEMPLATE_TEXT and "data-filter" in TEMPLATE_TEXT
+    for name in ("all", "claude", "you", "settled"):
+        assert f'data-filter="{name}"' in TEMPLATE_TEXT
+    assert "Settled" in TEMPLATE_TEXT
