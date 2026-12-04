@@ -1,0 +1,91 @@
+{
+  "schema": 2,
+  "generated": "2026-12-01T10:00:00",
+  "window_days": 30,
+  "claude_version": "2.1.330",
+  "summary": "Made-up sample plan for the README screenshot. 30 days, 24 interactive sessions, 310 headless runs, 1,180 subagent runs. Biggest levers: a token stored in settings.json, 96 prompts that only say proceed, and subagents that run on the main model.",
+  "items": [
+    {
+      "id": "P0-01", "phase": 0, "title": "Move the API token out of settings.json, then rotate it",
+      "risk": "manual",
+      "why": "A literal API token sits in the env block of ~/.claude/settings.json and in its 4 backups.",
+      "evidence": "config scan: env.EXAMPLE_API_TOKEN holds a 40-character literal; 4 of 4 settings backups hold it",
+      "docs": "https://code.claude.com/docs/en/settings.md",
+      "impact": "Removes 1 live credential from 5 files",
+      "depends_on": [], "consumers": [], "reversible": "none", "blast_radius": "user",
+      "takes_effect": "restart", "contains_secret": false,
+      "checks": [{"phase": "deferred", "kind": "note", "text": "the service still answers with the new token"}],
+      "ops": [{"kind": "manual", "text": "Move the token to a private file, rotate it, then shred the old copies.", "steps": [
+        {"text": "Create the secrets file with mode 600.", "code": "install -m 600 /dev/null ~/.config/claude/secrets.env"},
+        {"text": "Rotate the token in the service's console and put the new value in that file."},
+        {"text": "Shred the backups that hold the old value.", "code": "shred -u ~/.claude/settings.json.bak*"}
+      ]}]
+    },
+    {
+      "id": "P1-01", "phase": 1, "title": "Run subagents on sonnet by default",
+      "risk": "safe",
+      "why": "Most subagent runs are searches and reads that do not need the main model.",
+      "evidence": "1,180 subagent runs, 74% on the main model; scan.json subagent.by_model",
+      "docs": "https://code.claude.com/docs/en/sub-agents.md",
+      "impact": "About 30% fewer subagent tokens",
+      "depends_on": [], "consumers": [], "reversible": "full", "blast_radius": "user",
+      "takes_effect": "next-session", "contains_secret": false,
+      "checks": [{"phase": "post", "kind": "json_equals", "file": "~/.claude/settings.json", "path": ["env", "CLAUDE_CODE_SUBAGENT_MODEL"], "value": "sonnet"}],
+      "ops": [{"kind": "json_set", "file": "~/.claude/settings.json", "path": ["env", "CLAUDE_CODE_SUBAGENT_MODEL"], "value": "sonnet", "expect": null}]
+    },
+    {
+      "id": "P1-02", "phase": 1, "title": "Ask before a command prints a Kubernetes Secret",
+      "risk": "review",
+      "why": "Sessions printed Secrets into transcripts 18 times with no rule in the way.",
+      "evidence": "18 `kubectl get secret` calls with -o yaml or base64 -d; permissions.ask is empty",
+      "docs": "https://code.claude.com/docs/en/permissions.md",
+      "impact": "Each future Secret dump needs your yes",
+      "depends_on": [], "consumers": ["kubectl sessions now prompt"], "reversible": "full", "blast_radius": "user",
+      "takes_effect": "next-session", "contains_secret": false,
+      "checks": [{"phase": "post", "kind": "file_contains", "file": "~/.claude/settings.json", "text": "Bash(kubectl get secret *)"}],
+      "ops": [{"kind": "json_append", "file": "~/.claude/settings.json", "path": ["permissions", "ask"], "values": ["Bash(kubectl get secret *)", "Bash(kubectl get secrets *)"]}]
+    },
+    {
+      "id": "P2-01", "phase": 2, "title": "Run an approved plan to the end instead of asking proceed after each step",
+      "risk": "review",
+      "why": "You typed proceed 96 times, each time after Claude asked whether to start the next step of a plan you had approved.",
+      "evidence": "96 prompts that are only proceed, ok or go, in 11 sessions; median wait before each 6 min",
+      "docs": "https://code.claude.com/docs/en/memory.md",
+      "impact": "Up to 96 round trips a month",
+      "depends_on": [], "consumers": [], "reversible": "full", "blast_radius": "user",
+      "takes_effect": "next-session", "contains_secret": false,
+      "checks": [{"phase": "pre", "kind": "file_contains", "file": "~/.claude/CLAUDE.md", "text": "Ask before each step."}],
+      "ops": [{"kind": "file_replace", "file": "~/.claude/CLAUDE.md",
+        "old": "- Work through the plan. Ask before each step.",
+        "new": "- Once the user approves a plan, run every step of it. Stop only at a decision the plan marks as the user's or at a failing check you cannot fix."}]
+    },
+    {
+      "id": "P3-01", "phase": 3, "title": "Add a /fix-open-items command for the request you type in different words",
+      "risk": "review",
+      "why": "You ask to fix a list of gaps in different words across sessions; the command gives it the same steps and output every time.",
+      "evidence": "intent `fix identified gaps`: 7 sessions, 19 prompts, 3 push-backs",
+      "docs": "https://code.claude.com/docs/en/skills.md",
+      "impact": "Same steps and check for 19 prompts a month",
+      "depends_on": [], "consumers": [], "reversible": "full", "blast_radius": "user",
+      "takes_effect": "next-session", "contains_secret": false,
+      "checks": [{"phase": "post", "kind": "file_contains", "file": "~/.claude/skills/fix-open-items/SKILL.md", "text": "name: fix-open-items"}],
+      "ops": [
+        {"kind": "file_create", "file": "~/.claude/skills/fix-open-items/SKILL.md", "content": "---\nname: fix-open-items\ndescription: Fix a list of gaps one at a time, each proven by a check that passes.\nargument-hint: \"[gap ids or report path]\"\n---\n\nFix the gaps below. Done means every gap is fixed and proven by a check that passes.\n\n<gaps>\n$ARGUMENTS\n</gaps>\n\n1. Number every gap and say what fixed looks like.\n2. For each gap: find the root cause (file:line), write a failing check, fix, rerun the check.\n3. Report a table: | Gap | Root cause | Check | Result |.\n"}
+      ]
+    },
+    {
+      "id": "P5-01", "phase": 5, "title": "Open each task with the goal, the done-check and the files",
+      "risk": "manual",
+      "why": "Short prompts with no done-check were followed by a correction within 5 messages in 9 sessions.",
+      "evidence": "patterns.edit_without_question_short_prompt 9",
+      "docs": "https://code.claude.com/docs/en/best-practices.md",
+      "impact": "Fewer corrections; not measured",
+      "depends_on": [], "consumers": [], "reversible": "full", "blast_radius": "user",
+      "takes_effect": "next-session", "contains_secret": false,
+      "checks": [{"phase": "deferred", "kind": "note", "text": "the next audit counts fewer corrections"}],
+      "ops": [{"kind": "manual", "text": "Start a task with one line each for the goal, the check that proves it done, and the files involved.", "steps": [
+        {"text": "Example opening.", "code": "Goal: retries on 429. Done when: pytest tests/test_client.py passes. Files: src/client.py"}
+      ]}]
+    }
+  ]
+}

@@ -160,3 +160,14 @@ def test_template_shows_who_acts_changes_and_phase_meaning():
     tpl = TEMPLATE.read_text(encoding="utf-8")
     for needle in ("What you do", "it.view.changes", "PHASE_TEXT", "You do it", "Claude applies"):
         assert needle in tpl, needle
+
+
+def test_template_counts_one_item_in_the_singular_and_spaces_phases():
+    text = TEMPLATE.read_text(encoding="utf-8")
+    assert '=== 1 ? " item" : " items"' in text
+    assert "#phases { display: grid; gap: 28px; }" in text
+
+
+def test_readme_sample_plan_is_valid():
+    sample = Path(__file__).resolve().parents[3] / "docs" / "sample-plan.json"
+    assert plan_render.validate(json.loads(sample.read_text(encoding="utf-8"))) == []
