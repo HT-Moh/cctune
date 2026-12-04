@@ -4,6 +4,7 @@
   "window_days": 30,
   "claude_version": "2.1.330",
   "summary": "Made-up sample plan for the README screenshot. 30 days, 24 interactive sessions, 310 headless runs, 1,180 subagent runs. Biggest levers: a token stored in settings.json, 96 prompts that only say proceed, and subagents that run on the main model.",
+  "levers": ["P0-01", "P2-01", "P1-01"],
   "items": [
     {
       "id": "P0-01", "phase": 0, "title": "Move the API token out of settings.json, then rotate it",

@@ -16,6 +16,7 @@ ledger too; `page_url` in a plan is legacy input the first load imports.
   "window_days": 30,
   "claude_version": "2.1.312",
   "summary": "One paragraph: window, sessions by population, the three biggest levers with numbers.",
+  "levers": ["P1-02"],
   "page_url": "https://claude.ai/artifact/<id>  (optional; apply.py --set-page writes it after the page is published)",
   "items": [
     {
@@ -47,6 +48,9 @@ ledger too; `page_url` in a plan is legacy input the first load imports.
 
 ## Fields
 
+- `levers` (optional, plan level): up to five item ids, biggest effect first. The page lists
+  them under "Start here" with each item's `impact`, and the Markdown render opens with them.
+  Use the same order as the report's "Five biggest levers" table.
 - `id`: `P<phase>-<two digits>`, unique, stable within the plan. Phases: 0 security, 1 global
   config, 2 instruction files, 3 skills/rules/scripts, 4 pipelines, 5 habits, 6 later.
 - `risk`: `safe` (reversible, no judgement needed), `review` (user should read the diff:
