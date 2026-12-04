@@ -28,4 +28,4 @@ file. Numbers carry units and their source. No metaphors.
 9. **Not verified**: each open item with the probe that would settle it.
 
 End with the Artifact link of the rendered plan page and the line
-`Pick items on the page, or run /cctune-apply --dry-run safe`.
+`Decide items on the page and paste its command, or run /cctune-apply --from-page`.

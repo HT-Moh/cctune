@@ -124,14 +124,16 @@ match aborts the skill.
    expected for items behind manual work. If the apply skill is absent, say so in the report.
 8. **Report.** Run `python3 ${CLAUDE_SKILL_DIR}/../cctune-apply/scripts/apply.py --page`. If it
    prints a `page:` URL, publish `<plan>.html` to that URL with the Artifact tool (`url` = the
-   link): one page follows the user across runs. Only when it prints `no page recorded`,
+   link): one page follows the user across runs. Always publish with
+   `capabilities: {db: {rules: [{path: "plans", read: "view", write: "owner"}]}, comments: {composer_only: true}}`
+   so the page saves its decisions and opens the comment composer. Only when it prints `no page recorded`,
    publish `<plan>.html` as a new artifact (icon `checklist`, description "Claude Code tuning
-   plan: tick items, copy the preview and apply commands") and record the link once:
+   plan: decide each item, copy one command") and record the link once:
    `python3 ${CLAUDE_SKILL_DIR}/../cctune-apply/scripts/apply.py --set-page <artifact url>`. In the
    terminal give only what `reference/report.md` asks for: the summary, the five biggest
    levers, the findings by angle, the unused-features list, the contradiction check, the
    not-verified list, the Artifact link and the line
-   `Pick items on the page, or run /cctune-apply --dry-run safe`. Apply nothing.
+   `Decide items on the page and paste its command, or run /cctune-apply --from-page`. Apply nothing.
 
 ## Scale guidance
 
