@@ -53,7 +53,7 @@ def _risk_label(item):
 def _item_md(item, plan):
     status = item.get("status", "proposed")
     out = [f"\n### {item['id']} {item['title']}  {_risk_label(item)}" + (f"  status: {status}" if status != "proposed" else ""),
-           f"- Why: {item['why']}", f"- Evidence: {item['evidence']}", f"- Impact: {item['impact']}",
+           f"- Why: {item['why']}", f"- Evidence: {item['evidence']}", f"- Impact: {item['impact']}" + (f" ({item['confidence']})" if item.get("confidence") else ""),
            f"- Reversible: {item.get('reversible', 'full')}; takes effect: {item.get('takes_effect', 'next-session')}",
            f"- Docs: {item['docs'] or 'UNVERIFIED'}"]
     if item.get("consumers"):
@@ -93,7 +93,7 @@ def render_md(plan):
 def _levers_md(plan):
     """`## Start here`: the plan's levers in order, each with its impact; nothing without levers."""
     by_id = {it["id"]: it for it in plan["items"]}
-    rows = [f"{n}. **{i}** {by_id[i]['title']}: {by_id[i].get('impact', '')}"
+    rows = [f"{n}. **{i}** {by_id[i]['title']}: {by_id[i].get('headline') or by_id[i].get('impact', '')}"
             for n, i in enumerate(plan.get("levers") or [], 1) if i in by_id]
     return ["## Start here", "", *rows, ""] if rows else []
 
