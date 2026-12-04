@@ -6,6 +6,7 @@ never drift. Standard library only.
 import re
 
 from plan_credentials import _literal_credentials
+from plan_levers import validate_levers
 from plan_metrics import validate_metrics
 from redact import has_secret
 
@@ -61,7 +62,7 @@ def validate(plan: dict) -> list[str]:
     ids = [str(it.get("id")) for it in dict_items]
     for it in dict_items:
         errors += _validate_item(it, set(ids))
-    errors += _duplicate_ids(ids) + _validate_dependencies(dict_items)
+    errors += _duplicate_ids(ids) + _validate_dependencies(dict_items) + validate_levers(plan, set(ids))
     import json
     if has_secret(json.dumps(plan, ensure_ascii=False)) or any(has_secret(text) for text in _strings(plan)):
         errors.append("plan text matches a secret pattern; remove the value, keep the key name")
