@@ -7,41 +7,51 @@
 **Tune your Claude Code setup from your own transcripts.**
 
 `/cctune` reads your last 30 days of sessions and your config, checks every finding against the
-official docs, and writes a ranked plan. `/cctune-apply` applies the items you tick, with a diff
-first and a rollback after. The audit itself changes nothing, and neither skill prints a secret.
+official docs, and writes a ranked plan. `/cctune-apply` applies the items you choose, with a
+diff first and a rollback after. The audit itself changes nothing, and neither skill prints a
+secret.
 
-![The plan page: items grouped by phase, one item open with its evidence and diff, the apply commands at the bottom](docs/plan-page.png)
+![The plan page: a Start here list, items grouped by phase, one item open with its evidence and coloured diff](docs/plan-page.png)
 
 <sub>The plan page, rendered from the made-up [`docs/sample-plan.json`](docs/sample-plan.json).</sub>
 
 ## Quick start
 
-1. Install the plugin in Claude Code:
+1. Install the plugin in Claude Code, then restart it:
    ```text
    /plugin marketplace add HT-Moh/cctune
    /plugin install cctune@cctune
    ```
-2. Run the audit: `/cctune`. You get a plan and a link to its checklist page.
-3. Tick items on the page, paste the preview command, read the diff, then paste the apply command.
+2. Run the audit: `/cctune`. You get a ranked plan and a link to its page.
+3. On the page, choose **Apply**, **Done**, **Later** or **Dismiss** for each item, then paste
+   the command it builds into Claude Code. Claude previews every change and asks before writing.
 
-Needs Python 3.10+, `jq` and `curl`; `gh` for the quality checks. To install without the plugin,
-clone the repo and symlink both skills (see [`skills/cctune/README.md`](skills/cctune/README.md)).
+Needs Python 3.10+, `jq` and `curl`, plus `gh` for the quality checks.
+
+To install from a clone instead, so `git pull` updates it, link both skills side by side
+(they import from each other):
+
+```bash
+git clone https://github.com/HT-Moh/cctune.git ~/src/cctune
+ln -s ~/src/cctune/skills/cctune ~/.claude/skills/cctune
+ln -s ~/src/cctune/skills/cctune-apply ~/.claude/skills/cctune-apply
+```
 
 ## Commands
 
 | Command | What it does |
 | :- | :- |
 | `/cctune` | Audit the last 30 days of your five busiest projects |
-| `/cctune 14` | Audit the last 14 days |
-| `/cctune 30 project_a,project_b cost` | Two projects, one focus: `cost`, `speed`, `quality`, `security`, `prompting` or `automation` |
-| `/cctune-apply` | Show the plan as a table, with what to do next |
-| `/cctune-apply --dry-run safe` | Show the diff of every low-risk item; writes nothing |
-| `/cctune-apply P1-01 P1-03` | Preview two items, then apply them with the digest the preview printed |
-| `/cctune-apply --explain P0-02` | Why an item exists, its evidence, and who reads the value it changes |
-| `/cctune-apply --done P0-02` | Record a step you did by hand |
-| `/cctune-apply --rollback P1-03` | Restore the backup taken before P1-03 |
-| `/cctune-apply --dismiss P2-04 --reason "…"` | Never propose this change again |
-| `/cctune-apply --history` | Everything earlier plans applied, did or dismissed |
+| `/cctune 30 project_a,project_b cost` | Audit two projects with one focus |
+| `/cctune-apply --decide …` | Apply the decisions you made on the page, after one confirmation |
+| `/cctune-apply --from-page` | The same, read from the decisions the page saved |
+| `/cctune-apply P1-01 P1-03` | Preview two items, then apply them |
+| `/cctune-apply --rollback P1-03` | Undo one applied item |
+
+Every argument, focus and command is in the skill references:
+
+- [**cctune: the audit**](skills/cctune/README.md): arguments, focus areas, what it reads and writes, reference files.
+- [**cctune-apply: apply the plan**](skills/cctune-apply/README.md): every command, selection, and how changes stay safe.
 
 ## What it finds
 
@@ -68,8 +78,9 @@ flowchart LR
   D["Official docs<br/>fetched each run"] --> A
   A --> R["Adversarial review"]
   R --> P["plan.json"]
-  P --> H["Checklist page<br/>and Markdown report"]
-  P --> X["/cctune-apply<br/>preview, apply, rollback"]
+  P --> M["Markdown report"]
+  P --> H["Plan page<br/>decide each item"]
+  H --> X["/cctune-apply<br/>preview, confirm, apply, rollback"]
 ```
 
 - **Scan.** Scripts read transcripts line by line, so a 700 MB session file is fine. Every signal
@@ -79,10 +90,9 @@ flowchart LR
 - **Plan.** `plan.json` is the single source of truth: each item has a risk (`safe`, `review`,
   `manual`), evidence, a docs link, checks, and operations a script can run
   ([`reference/plan.md`](skills/cctune/reference/plan.md)).
-- **Apply.** `apply.py` is the only part that writes. It refuses items whose dependencies are
-  open, refuses paths outside the allowed folders, binds each apply to the diff you previewed,
-  backs up each item, and records the result in `~/.claude/tune/ledger.jsonl`. The next audit
-  reads that ledger, so it does not propose a settled change twice.
+- **Apply.** `apply.py` is the only part that writes: preview first, your confirmation for
+  anything risky, a backup per item, and a record the next audit reads. Details in
+  [cctune-apply](skills/cctune-apply/README.md#how-it-keeps-changes-safe).
 
 ## Contributing
 
