@@ -52,8 +52,14 @@
     var ops = el("div", "ops"); it.view.changes.forEach(function (c) { ops.appendChild(changeNode(c)); }); d.appendChild(ops);
     return d;
   }
+  function confidenceOf(it) {
+    if (!it.docs || /UNVERIFIED/.test(it.docs + " " + it.impact)) return "unverified";
+    return it.confidence || null;
+  }
   function chipsFor(it) {
-    var chips = el("span", "chips"); chips.appendChild(el("span", "chip " + riskOf(it), WHO[riskOf(it)] || riskOf(it)));
+    var chips = el("span", "chips"); var conf = confidenceOf(it);
+    if (conf) chips.appendChild(el("span", "chip conf-" + conf, conf));
+    chips.appendChild(el("span", "chip " + riskOf(it), WHO[riskOf(it)] || riskOf(it)));
     if (it.status && it.status !== "proposed") chips.appendChild(el("span", "chip " + it.status, it.status.replace("_", " ")));
     var b = blockers(it); if (b.length && !closed(it)) chips.appendChild(el("span", "chip blocked", "needs " + b.join(", ")));
     return chips;
@@ -62,7 +68,7 @@
     var item = el("article", "item" + (closed(it) ? " disabled" : "")); item.id = "item-" + it.id;
     var row = el("label", "row"); var cb = el("input"); cb.type = "checkbox"; cb.id = "cb-" + it.id; cb.checked = !!selected[it.id] && !closed(it); cb.disabled = closed(it);
     cb.onchange = function () { selected[it.id] = cb.checked; update(); };
-    row.appendChild(cb); row.appendChild(el("span", "id", it.id)); row.appendChild(el("span", "title", it.title));
+    row.appendChild(cb); row.appendChild(el("span", "id", it.id)); var title = el("span", "title", it.title); if (it.headline) title.appendChild(el("span", "headline", it.headline)); row.appendChild(title);
     var chips = chipsFor(it);
     var toggle = el("button", "ghost", "Details"); toggle.type = "button"; toggle.style.cssText = "padding:4px 8px;font-size:12px";
     toggle.onclick = function (ev) { ev.preventDefault(); var open = item.classList.toggle("open"); if (open) item.appendChild(detail(it)); else item.removeChild(item.lastChild); toggle.textContent = open ? "Hide" : "Details"; };
@@ -103,7 +109,7 @@
     var list = document.getElementById("leverList");
     (plan.levers || []).filter(function (id) { return byId[id]; }).forEach(function (id) {
       var li = el("li"); var a = el("a", null, id + " " + byId[id].title); a.href = "#item-" + id;
-      li.appendChild(a); if (byId[id].impact) li.appendChild(el("span", "lever-impact", " · " + byId[id].impact));
+      li.appendChild(a); var effect = byId[id].headline || byId[id].impact; if (effect) li.appendChild(el("span", "lever-impact", " · " + effect));
       list.appendChild(li);
     });
     document.getElementById("levers").hidden = !list.childNodes.length;

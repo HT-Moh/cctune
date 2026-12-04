@@ -51,6 +51,11 @@ ledger too; `page_url` in a plan is legacy input the first load imports.
 - `levers` (optional, plan level): up to five item ids, biggest effect first. The page lists
   them under "Start here" with each item's `impact`, and the Markdown render opens with them.
   Use the same order as the report's "Five biggest levers" table.
+- `headline` (optional): the item's main effect in at most 60 characters, such as "96 prompts a
+  month" or "1 live token". The page shows it under the title and in Start here.
+- `confidence` (optional): `checked` when the number was recounted from its source in this run,
+  `estimate` otherwise. The page shows it as a chip; an item whose `docs` is empty or whose
+  `docs` or `impact` says `UNVERIFIED` shows `unverified` instead.
 - `id`: `P<phase>-<two digits>`, unique, stable within the plan. Phases: 0 security, 1 global
   config, 2 instruction files, 3 skills/rules/scripts, 4 pipelines, 5 habits, 6 later.
 - `risk`: `safe` (reversible, no judgement needed), `review` (user should read the diff:

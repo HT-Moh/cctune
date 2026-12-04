@@ -198,3 +198,15 @@ def test_md_without_levers_has_no_start_here():
 def test_template_shows_summary_and_start_here():
     assert 'id="summary"' in TEMPLATE_TEXT and 'id="levers"' in TEMPLATE_TEXT
     assert "plan.levers" in TEMPLATE_TEXT and "plan.summary" in TEMPLATE_TEXT
+
+
+def test_rows_show_headline_and_confidence():
+    assert "it.headline" in TEMPLATE_TEXT and 'el("span", "headline"' in TEMPLATE_TEXT
+    assert "confidenceOf(it)" in TEMPLATE_TEXT and "UNVERIFIED" in TEMPLATE_TEXT
+
+
+def test_md_start_here_prefers_the_headline():
+    p = lever_plan()
+    p["items"][1]["headline"] = "1 live token"
+    md = plan_render.render_md(p)
+    assert "1 live token" in md[md.index("## Start here"):md.index("## Phase")]
